@@ -1,4 +1,4 @@
-from datetime import date, timedelta, time
+from datetime import date, datetime, timedelta, time
 from html import escape
 from io import BytesIO
 from pathlib import Path
@@ -78,6 +78,12 @@ CHECKLIST_DATA = {
         "Le apparecchiature ed i canali sono debitamente stoccati prima dell'installazione in modo da prevenire contaminazione da polveri e umidità. / HVAC systems equipment and components (ducts) are properly stored on site before installation to prevent dust and moisture contamination.",
         "Le apparecchiature ed i canali sono debitamente sigillati con plastica o simile dopo l'installazione a prevenire contaminazione da polveri e umidità. / HVAC systems equipment and components (ducts) are properly sealed with taped plastic after installation to prevent dust and moisture contamination."
     ]
+}
+
+CHECKLIST_FILENAME_MAP = {
+    "ESC Inspection Checklist": "ESC",
+    "CDWM Inspection Checklist": "CDWM",
+    "IAQ Inspection Checklist": "IAQ",
 }
 
 STATUSES = ("Da verificare / TBD", "Sì / Yes", "No", "N/A")
@@ -257,26 +263,28 @@ def _sync_inspector_details():
     st.session_state["inspector_titles"] = titles
 
 
-def _sanitize_filename_segment(value: object) -> str:
-    """Rimuove spazi esterni, sostituisce spazi interni con trattini e rimuove caratteri non validi."""
+def _sanitize_project_code(value: object) -> str:
+    """Rimuove spazi iniziali/finali e caratteri non validi dal codice commessa."""
     if value is None:
         return ""
     text = str(value).strip()
     if not text or text.lower() in {"undefined", "null", "nan", "none"}:
         return ""
-    # Rimuove i caratteri vietati nei nomi dei file: / \ : * ? " < > |
     text = re.sub(r'[\\/:*?"<>|]+', "", text)
-    # Sostituisce sequenze di spazi interni con un singolo trattino
-    text = re.sub(r"\s+", "-", text)
-    # Comprime eventuali trattini multipli e li rimuove agli estremi
+    text = re.sub(r"[\s_]+", "-", text)
     text = re.sub(r"-{2,}", "-", text).strip("-")
     if text.lower() in {"undefined", "null", "nan", "none"}:
         return ""
     return text
 
 
-def _build_pdf_filename(inspection_date_val: object, project_code: object, inspection_type_val: object, ext: str = "pdf") -> tuple[str | None, list[str]]:
-    """Valida data, commessa e tipo ispezione e costruisce il nome file AAMMGG_CODICE-COMMESSA_TIPO-ISPEZIONE.ext."""
+def _build_pdf_filename(
+    inspection_date_val: object,
+    project_code: object,
+    active_checklists_dict: dict,
+    ext: str = "pdf",
+) -> tuple[str | None, list[str]]:
+    """Costruisce il nome file AAMMGG_CODICE-COMMESSA_TIPO Site inspection.pdf."""
     errors = []
 
     date_prefix = ""
@@ -287,7 +295,6 @@ def _build_pdf_filename(inspection_date_val: object, project_code: object, inspe
         parsed_date = None
         for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
             try:
-                from datetime import datetime
                 parsed_date = datetime.strptime(raw_date, fmt).date()
                 break
             except ValueError:
@@ -297,21 +304,26 @@ def _build_pdf_filename(inspection_date_val: object, project_code: object, inspe
         else:
             errors.append("la **Data ispezione** non è valida (formato atteso GG/MM/AAAA)")
     else:
-        errors.append("la **Data ispezione** non è valida o è mancante")
+        errors.append("la **Data ispezione** è mancante o non valida")
 
-    clean_project = _sanitize_filename_segment(project_code)
+    clean_project = _sanitize_project_code(project_code)
     if not clean_project:
-        errors.append("il **Codice commessa** (`Commessa / Project Name`) è obbligatorio")
+        errors.append("il **Codice commessa** (`Commessa / Project Name`) è mancante")
 
-    clean_type = _sanitize_filename_segment(inspection_type_val)
-    if not clean_type:
-        errors.append("il **Tipo di ispezione** (`Tipo di ispezione / Inspection type`) è obbligatorio")
+    mapped_types = [
+        CHECKLIST_FILENAME_MAP[section]
+        for section in active_checklists_dict
+        if section in CHECKLIST_FILENAME_MAP
+    ]
+    if not mapped_types:
+        errors.append("il **Tipo di checklist** (`ESC`, `CDWM` o `IAQ`) non è selezionato")
 
     if errors:
         return None, errors
 
+    checklist_code = "-".join(mapped_types)
     clean_ext = ext.lstrip(".").strip() or "pdf"
-    return f"{date_prefix}_{clean_project}_{clean_type}.{clean_ext}", []
+    return f"{date_prefix}_{clean_project}_{checklist_code} Site inspection.{clean_ext}", []
 
 
 def _sync_na_maintenance(question_key: str):
@@ -998,13 +1010,7 @@ with st.expander("Dati del progetto e dell'ispezione / Project and Inspection Da
     # Riga 3: Tipo di ispezione | Indirizzo (+ Meteo) | Fase costruttiva (multipla)
     r3_col1, r3_col2, r3_col3 = st.columns(3)
     with r3_col1:
-        inspection_type = st.selectbox(
-            "Tipo di ispezione / Inspection type *",
-            INSPECTION_TYPES,
-            index=None,
-            placeholder="Seleziona... / Select...",
-            key="inspection_type",
-        )
+        inspection_type = st.selectbox("Tipo di ispezione / Inspection type", INSPECTION_TYPES, key="inspection_type")
     with r3_col2:
         address = st.text_input("Indirizzo / Address", key="address")
         weather = "Non disponibile / Not available"
@@ -1246,7 +1252,7 @@ else:
     output_filename, validation_errors = _build_pdf_filename(
         inspection_date,
         current_project,
-        inspection_type,
+        active_checklists,
         ext="pdf",
     )
 
