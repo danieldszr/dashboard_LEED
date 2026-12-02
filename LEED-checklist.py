@@ -3,6 +3,7 @@ from html import escape
 from io import BytesIO
 from pathlib import Path
 import io
+import re
 
 import requests
 import streamlit as st
@@ -96,25 +97,82 @@ BMP_MAINTENANCE_COLORS = {
 }
 
 INSPECTORS_DIRECTORY = {
-    "Alessandra Viotti": "alessandra.viotti@get-consulting.it",
-    "Andrea Pizza": "andrea.pizza@get-consulting.it",
-    "Daniel Suarez": "daniel.suarez@get-consulting.it",
-    "Daniele Guglielmino": "daniele.guglielmino@get-consulting.it",
-    "Dario Prando": "dario.prando@get-consulting.it",
-    "Davide Borello": "davide.borello@get-consulting.it",
-    "Elia Lupo": "elia.lupo@get-consulting.it",
-    "Elisa Sirombo": "elisa.sirombo@get-consulting.it",
-    "Gaetana Battaglia": "gaetana.battaglia@get-consulting.it",
-    "Giulia Tarantino": "giulia.tarantino@get-consulting.it",
-    "Ilaria Colombo": "ilaria.colombo@get-consulting.it",
-    "Laura Arteaga Albarello": "laura.arteaga@get-consulting.it",
-    "Laura Gualdron": "laura.gualdron@get-consulting.it",
-    "Lina Garcia": "lina.garcia@get-consulting.it",
-    "Marco Bonanno": "marco.bonanno@get-consulting.it",
-    "Simone Massini": "simone.massini@get-consulting.it",
-    "Sofia Mori": "sofia.mori@get-consulting.it",
-    "Staff GET": "staff@get-consulting.it",
-    "Stefano Esposito": "stefano.esposito@get-consulting.it",
+    "Alessandra Viotti": {
+        "email": "alessandra.viotti@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Andrea Pizza": {
+        "email": "andrea.pizza@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Daniel Suarez": {
+        "email": "daniel.suarez@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Daniele Guglielmino": {
+        "email": "daniele.guglielmino@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Dario Prando": {
+        "email": "dario.prando@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Davide Borello": {
+        "email": "davide.borello@get-consulting.it",
+        "title": "LEED GA",
+    },
+    "Elia Lupo": {
+        "email": "elia.lupo@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Elisa Sirombo": {
+        "email": "elisa.sirombo@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Gaetana Battaglia": {
+        "email": "gaetana.battaglia@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Giulia Tarantino": {
+        "email": "giulia.tarantino@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Ilaria Colombo": {
+        "email": "ilaria.colombo@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Laura Arteaga Albarello": {
+        "email": "laura.arteaga@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Laura Gualdron": {
+        "email": "laura.gualdron@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Lina Garcia": {
+        "email": "lina.garcia@get-consulting.it",
+        "title": "LEED GA",
+    },
+    "Marco Bonanno": {
+        "email": "marco.bonanno@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Simone Massini": {
+        "email": "simone.massini@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Sofia Mori": {
+        "email": "sofia.mori@get-consulting.it",
+        "title": "LEED AP",
+    },
+    "Staff GET": {
+        "email": "staff@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
+    "Stefano Esposito": {
+        "email": "stefano.esposito@get-consulting.it",
+        "title": "Sustainability consultant",
+    },
 }
 
 INSPECTOR_TITLES = (
@@ -180,11 +238,80 @@ class WeatherLookupError(Exception):
     pass
 
 
-def _sync_inspector_emails():
-    """Aggiorna automaticamente le email in base agli ispettori selezionati."""
-    selected = st.session_state.get("inspectors", [])
-    emails = [INSPECTORS_DIRECTORY[name] for name in selected if name in INSPECTORS_DIRECTORY]
+def _sync_inspector_details():
+    """Aggiorna automaticamente email e titolo in base agli ispettori selezionati."""
+    selected = st.session_state.get("inspectors") or []
+    emails = []
+    titles = []
+    for name in selected:
+        info = INSPECTORS_DIRECTORY.get(name)
+        if not info:
+            continue
+        email = info.get("email", "").strip()
+        title = info.get("title", "").strip()
+        if email and email not in emails:
+            emails.append(email)
+        if title and title in INSPECTOR_TITLES and title not in titles:
+            titles.append(title)
     st.session_state["inspector_email"] = ", ".join(emails)
+    st.session_state["inspector_titles"] = titles
+
+
+def _sanitize_filename_segment(value: object) -> str:
+    """Rimuove spazi esterni, sostituisce spazi interni con trattini e rimuove caratteri non validi."""
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if not text or text.lower() in {"undefined", "null", "nan", "none"}:
+        return ""
+    # Rimuove i caratteri vietati nei nomi dei file: / \ : * ? " < > |
+    text = re.sub(r'[\\/:*?"<>|]+', "", text)
+    # Sostituisce sequenze di spazi interni con un singolo trattino
+    text = re.sub(r"\s+", "-", text)
+    # Comprime eventuali trattini multipli e li rimuove agli estremi
+    text = re.sub(r"-{2,}", "-", text).strip("-")
+    if text.lower() in {"undefined", "null", "nan", "none"}:
+        return ""
+    return text
+
+
+def _build_pdf_filename(inspection_date_val: object, project_code: object, inspection_type_val: object, ext: str = "pdf") -> tuple[str | None, list[str]]:
+    """Valida data, commessa e tipo ispezione e costruisce il nome file AAMMGG_CODICE-COMMESSA_TIPO-ISPEZIONE.ext."""
+    errors = []
+
+    date_prefix = ""
+    if isinstance(inspection_date_val, date):
+        date_prefix = inspection_date_val.strftime("%y%m%d")
+    elif isinstance(inspection_date_val, str) and inspection_date_val.strip():
+        raw_date = inspection_date_val.strip()
+        parsed_date = None
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                from datetime import datetime
+                parsed_date = datetime.strptime(raw_date, fmt).date()
+                break
+            except ValueError:
+                continue
+        if parsed_date is not None:
+            date_prefix = parsed_date.strftime("%y%m%d")
+        else:
+            errors.append("la **Data ispezione** non è valida (formato atteso GG/MM/AAAA)")
+    else:
+        errors.append("la **Data ispezione** non è valida o è mancante")
+
+    clean_project = _sanitize_filename_segment(project_code)
+    if not clean_project:
+        errors.append("il **Codice commessa** (`Commessa / Project Name`) è obbligatorio")
+
+    clean_type = _sanitize_filename_segment(inspection_type_val)
+    if not clean_type:
+        errors.append("il **Tipo di ispezione** (`Tipo di ispezione / Inspection type`) è obbligatorio")
+
+    if errors:
+        return None, errors
+
+    clean_ext = ext.lstrip(".").strip() or "pdf"
+    return f"{date_prefix}_{clean_project}_{clean_type}.{clean_ext}", []
 
 
 def _sync_na_maintenance(question_key: str):
@@ -837,7 +964,7 @@ with st.expander("Dati del progetto e dell'ispezione / Project and Inspection Da
     with r1_col1:
         project = st.text_input("Commessa / Project Name *", key="project")
     with r1_col2:
-        inspection_date = st.date_input("Data ispezione / Inspection Date", value=date.today(), key="inspection_date")
+        inspection_date = st.date_input("Data ispezione / Inspection Date", value=date.today(), format="DD/MM/YYYY", key="inspection_date")
     with r1_col3:
         col_t1, col_t2 = st.columns(2)
         with col_t1:
@@ -853,7 +980,7 @@ with st.expander("Dati del progetto e dell'ispezione / Project and Inspection Da
             list(INSPECTORS_DIRECTORY.keys()),
             placeholder="Seleziona... / Select...",
             key="inspectors",
-            on_change=_sync_inspector_emails,
+            on_change=_sync_inspector_details,
         )
     with r2_col2:
         inspector_titles = st.multiselect(
@@ -871,12 +998,18 @@ with st.expander("Dati del progetto e dell'ispezione / Project and Inspection Da
     # Riga 3: Tipo di ispezione | Indirizzo (+ Meteo) | Fase costruttiva (multipla)
     r3_col1, r3_col2, r3_col3 = st.columns(3)
     with r3_col1:
-        inspection_type = st.selectbox("Tipo di ispezione / Inspection type", INSPECTION_TYPES, key="inspection_type")
+        inspection_type = st.selectbox(
+            "Tipo di ispezione / Inspection type *",
+            INSPECTION_TYPES,
+            index=None,
+            placeholder="Seleziona... / Select...",
+            key="inspection_type",
+        )
     with r3_col2:
         address = st.text_input("Indirizzo / Address", key="address")
         weather = "Non disponibile / Not available"
         weather_source = ""
-        if address.strip():
+        if address.strip() and isinstance(inspection_date, date):
             try:
                 with st.spinner("Recupero automatico del meteo... / Fetching weather automatically..."):
                     weather_data = fetch_weather(address.strip(), inspection_date.isoformat())
@@ -963,7 +1096,7 @@ else:
 
     current_project = st.session_state.get("project", "").strip()
     current_address = st.session_state.get("address", "").strip()
-    formatted_date_str = inspection_date.strftime("%d/%m/%Y")
+    formatted_date_str = inspection_date.strftime("%d/%m/%Y") if isinstance(inspection_date, date) else ""
 
     for section, questions in active_checklists.items():
         section_index = list(CHECKLIST_DATA.keys()).index(section)
@@ -1080,18 +1213,15 @@ else:
             placeholder="Descrivere le azioni correttive attuate per chiudere le non conformità precedenti. / Describe corrective actions taken to close previous non-compliances.",
         )
 
-    if not current_project:
-        st.caption("Inserisci il nome del progetto per abilitare il download del PDF. / Enter the project name to enable PDF download.")
-
     selected_titles = st.session_state.get("inspector_titles", [])
     metadata = {
         "project": current_project or "—",
         "site": st.session_state.get("site", "").strip() or "—",
         "address": current_address or "—",
         "phase": ", ".join(selected_phases) if selected_phases else "—",
-        "inspection_date": formatted_date_str,
+        "inspection_date": formatted_date_str or "—",
         "time_range": f"{st.session_state.get('start_time', '—')} - {st.session_state.get('end_time', '—')}",
-        "inspection_type": st.session_state.get("inspection_type", "—"),
+        "inspection_type": inspection_type or "—",
         "inspector": ", ".join(selected_inspectors) if selected_inspectors else "—",
         "inspector_titles": ", ".join(selected_titles) if selected_titles else "—",
         "inspector_email": st.session_state.get("inspector_email", "").strip() or "—",
@@ -1113,26 +1243,26 @@ else:
         for question_index, _ in enumerate(questions)
     }
 
-    if current_project:
-        pdf_bytes = make_pdf(metadata, answers, active_checklists)
-        safe_name = "".join(
-            char.lower() if char.isalnum() else "_" for char in current_project
-        ).strip("_")
-        selected_codes = []
-        if esc_active:
-            selected_codes.append("ESC")
-        if cdwm_active:
-            selected_codes.append("CDWM")
-        if iaq_active:
-            selected_codes.append("IAQ")
-        codes_str = "-".join(selected_codes) if selected_codes else "LEED"
+    output_filename, validation_errors = _build_pdf_filename(
+        inspection_date,
+        current_project,
+        inspection_type,
+        ext="pdf",
+    )
 
+    if validation_errors:
+        st.warning(
+            "Impossibile generare o scaricare il PDF perché "
+            + ", ".join(validation_errors)
+            + "."
+        )
+        st.button("Scarica checklist in PDF / Download PDF checklist", disabled=True, type="primary")
+    else:
+        pdf_bytes = make_pdf(metadata, answers, active_checklists)
         st.download_button(
             "Scarica checklist in PDF / Download PDF checklist",
             data=pdf_bytes,
-            file_name=f"{safe_name or 'cantiere'}_checklist {codes_str}_{inspection_date:%Y%m%d}.pdf",
+            file_name=output_filename,
             mime="application/pdf",
             type="primary",
         )
-    else:
-        st.button("Scarica checklist in PDF / Download PDF checklist", disabled=True, type="primary")
