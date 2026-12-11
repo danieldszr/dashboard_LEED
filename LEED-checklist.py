@@ -7,6 +7,12 @@ import re
 
 import requests
 import streamlit as st
+from docx import Document
+from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
+from docx.shared import Mm, Pt, RGBColor
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -88,9 +94,16 @@ CHECKLIST_FILENAME_MAP = {
 
 STATUSES = ("Da verificare / TBD", "Sì / Yes", "No", "N/A")
 
-GREEN_FILL = colors.HexColor("#DDF3E5")
-RED_FILL = colors.HexColor("#FCE1DF")
-HEADER_TEAL = colors.HexColor("#4FA8BA")
+GREEN_HEX = "DDF3E5"
+RED_HEX = "FCE1DF"
+TEAL_HEX = "4FA8BA"
+LABEL_BG_HEX = "EDF3F1"
+NOTE_BG_HEX = "FAFBFB"
+BORDER_HEX = "D6DEDA"
+
+GREEN_FILL = colors.HexColor(f"#{GREEN_HEX}")
+RED_FILL = colors.HexColor(f"#{RED_HEX}")
+HEADER_TEAL = colors.HexColor(f"#{TEAL_HEX}")
 
 BMP_INSTALLED_COLORS = {
     "Sì / Yes": GREEN_FILL,
@@ -100,6 +113,16 @@ BMP_INSTALLED_COLORS = {
 BMP_MAINTENANCE_COLORS = {
     "Sì / Yes": RED_FILL,
     "No": GREEN_FILL,
+}
+
+BMP_INSTALLED_HEX = {
+    "Sì / Yes": GREEN_HEX,
+    "No": RED_HEX,
+}
+
+BMP_MAINTENANCE_HEX = {
+    "Sì / Yes": RED_HEX,
+    "No": GREEN_HEX,
 }
 
 INSPECTORS_DIRECTORY = {
@@ -278,13 +301,12 @@ def _sanitize_project_code(value: object) -> str:
     return text
 
 
-def _build_pdf_filename(
+def _build_report_base_filename(
     inspection_date_val: object,
     project_code: object,
     active_checklists_dict: dict,
-    ext: str = "pdf",
 ) -> tuple[str | None, list[str]]:
-    """Costruisce il nome file AAMMGG_CODICE-COMMESSA_TIPO Site inspection.pdf."""
+    """Valida i campi e restituisce il nome base AAMMGG_CODICE-COMMESSA_TIPO Site inspection (senza estensione)."""
     errors = []
 
     date_prefix = ""
@@ -322,8 +344,7 @@ def _build_pdf_filename(
         return None, errors
 
     checklist_code = "-".join(mapped_types)
-    clean_ext = ext.lstrip(".").strip() or "pdf"
-    return f"{date_prefix}_{clean_project}_{checklist_code} Site inspection.{clean_ext}", []
+    return f"{date_prefix}_{clean_project}_{checklist_code} Site inspection", []
 
 
 def _sync_na_maintenance(question_key: str):
@@ -349,6 +370,7 @@ def _load_font(size: int):
     return ImageFont.load_default(size=size)
 
 
+@st.cache_data(show_spinner=False)
 def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place: str) -> bytes:
     """Ridimensiona, ottimizza e applica una didascalia in basso a destra con commessa, data e luogo."""
     img = Image.open(io.BytesIO(photo_bytes))
@@ -357,7 +379,7 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
     except Exception:
         pass
 
-    max_dim = 1000
+    max_dim = 650
     if max(img.size) > max_dim:
         img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
 
@@ -366,7 +388,7 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
     lines = [p.strip() for p in (project_name, insp_date, place) if p and p.strip()]
     if not lines:
         out_io = io.BytesIO()
-        img.convert("RGB").save(out_io, format="JPEG", quality=72, optimize=True)
+        img.convert("RGB").save(out_io, format="JPEG", quality=62, optimize=True)
         return out_io.getvalue()
 
     width, height = img.size
@@ -374,13 +396,13 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
-    font_size = max(24, int(min(width, height) * 0.035))
+    font_size = max(18, int(min(width, height) * 0.035))
     font = _load_font(font_size)
 
-    margin = max(10, int(min(width, height) * 0.02))
-    pad_x = max(12, int(font_size * 0.35))
-    pad_y = max(8, int(font_size * 0.25))
-    line_spacing = max(5, int(font_size * 0.18))
+    margin = max(8, int(min(width, height) * 0.02))
+    pad_x = max(10, int(font_size * 0.35))
+    pad_y = max(6, int(font_size * 0.25))
+    line_spacing = max(4, int(font_size * 0.18))
     max_box_width = int(width * 0.85)
     max_box_height = int(height * 0.35)
 
@@ -398,11 +420,11 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
     scale_ratio = min(scale_w, scale_h)
 
     if scale_ratio < 1.0:
-        font_size = max(14, int(font_size * scale_ratio))
+        font_size = max(12, int(font_size * scale_ratio))
         font = _load_font(font_size)
-        pad_x = max(8, int(font_size * 0.35))
-        pad_y = max(6, int(font_size * 0.25))
-        line_spacing = max(4, int(font_size * 0.18))
+        pad_x = max(6, int(font_size * 0.35))
+        pad_y = max(5, int(font_size * 0.25))
+        line_spacing = max(3, int(font_size * 0.18))
         bboxes, text_w, line_heights, text_h = measure_lines(font, line_spacing)
 
     box_right = width - margin
@@ -429,7 +451,7 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
 
     watermarked = Image.alpha_composite(img, overlay).convert("RGB")
     out_io = io.BytesIO()
-    watermarked.save(out_io, format="JPEG", quality=72, optimize=True)
+    watermarked.save(out_io, format="JPEG", quality=62, optimize=True)
     return out_io.getvalue()
 
 
@@ -790,16 +812,16 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             current_row += 1
 
             if photos:
-                photos_per_row = 3
-                photo_col_width = 54 * mm
+                photos_per_row = 2
+                photo_col_width = 81.5 * mm
                 for chunk_start in range(0, len(photos), photos_per_row):
                     chunk = photos[chunk_start:chunk_start + photos_per_row]
                     photo_cells = []
                     for photo in chunk:
                         img = ReportImage(
                             BytesIO(photo["data"]),
-                            width=50 * mm,
-                            height=32 * mm,
+                            width=79 * mm,
+                            height=51 * mm,
                             kind="bound",
                         )
                         img.hAlign = "LEFT"
@@ -814,8 +836,8 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                 ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                             ]
                         )
                     )
@@ -947,6 +969,420 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     return buffer.getvalue()
 
 
+def _docx_set_cell_bg(cell, hex_color: str):
+    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
+    cell._tc.get_or_add_tcPr().append(shading)
+
+
+def _docx_set_cell_margins(cell, top=80, bottom=80, left=100, right=100):
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcMar = OxmlElement("w:tcMar")
+    for side, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
+        node = OxmlElement(f"w:{side}")
+        node.set(qn("w:w"), str(val))
+        node.set(qn("w:type"), "dxa")
+        tcMar.append(node)
+    tcPr.append(tcMar)
+
+
+def _docx_set_table_borders(table, border_color: str = BORDER_HEX):
+    tblPr = table._tbl.tblPr
+    borders = parse_xml(
+        f'<w:tblBorders {nsdecls("w")}>'
+        f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f"</w:tblBorders>"
+    )
+    tblPr.append(borders)
+
+
+def _docx_write_bilingual(paragraph, text: object, font_size: float = 8.5, bold_all: bool = False, color_rgb: RGBColor | None = None):
+    s = str(text)
+    if s == "Sì / Yes":
+        segments = [("Sì / ", False), ("Yes", True)]
+    elif s.startswith("Sì / Yes:"):
+        segments = [("Sì / ", False), ("Yes:", True), (f" {s[9:].strip()}", False)]
+    elif " / " in s:
+        parts = s.split(", ")
+        if len(parts) > 1 and all(" / " in p for p in parts):
+            segments = []
+            for idx, p in enumerate(parts):
+                if idx > 0:
+                    segments.append((", ", False))
+                it_p, en_p = p.split(" / ", 1)
+                segments.append((f"{it_p} / ", False))
+                segments.append((en_p, True))
+        else:
+            it_part, en_part = s.split(" / ", 1)
+            segments = [(f"{it_part} / ", False), (en_part, True)]
+    else:
+        segments = [(s, False)]
+
+    for content, is_italic in segments:
+        run = paragraph.add_run(content)
+        run.font.name = "Calibri"
+        run.font.size = Pt(font_size)
+        run.bold = bold_all
+        run.italic = is_italic
+        if color_rgb is not None:
+            run.font.color.rgb = color_rgb
+
+
+def _docx_fill_cell(
+    cell,
+    text: object,
+    bilingual: bool = True,
+    bold: bool = False,
+    align=WD_ALIGN_PARAGRAPH.LEFT,
+    bg_hex: str | None = None,
+    text_rgb: RGBColor | None = None,
+    font_size: float = 8.5,
+):
+    cell.text = ""
+    cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+    _docx_set_cell_margins(cell)
+    if bg_hex:
+        _docx_set_cell_bg(cell, bg_hex)
+    p = cell.paragraphs[0]
+    p.alignment = align
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.line_spacing = 1.15
+    if bilingual:
+        _docx_write_bilingual(p, text, font_size=font_size, bold_all=bold, color_rgb=text_rgb)
+    else:
+        run = p.add_run(str(text))
+        run.font.name = "Calibri"
+        run.font.size = Pt(font_size)
+        run.bold = bold
+        if text_rgb is not None:
+            run.font.color.rgb = text_rgb
+
+
+def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
+    """Genera il verbale modificabile in formato Word (.docx) con la stessa struttura del PDF."""
+    doc = Document()
+
+    section_page = doc.sections[0]
+    section_page.page_width = Mm(210)
+    section_page.page_height = Mm(297)
+    section_page.left_margin = Mm(17)
+    section_page.right_margin = Mm(17)
+    section_page.top_margin = Mm(22)
+    section_page.bottom_margin = Mm(18)
+    section_page.header_distance = Mm(8)
+    section_page.footer_distance = Mm(8)
+
+    normal_style = doc.styles["Normal"]
+    normal_style.font.name = "Calibri"
+    normal_style.font.size = Pt(9)
+    normal_style.font.color.rgb = RGBColor(0, 0, 0)
+
+    # Header con logo GET Consulting
+    header = section_page.header
+    hp = header.paragraphs[0]
+    hp.paragraph_format.space_after = Pt(0)
+    if LOGO_PATH.is_file():
+        hrun = hp.add_run()
+        hrun.add_picture(str(LOGO_PATH), height=Mm(11))
+    else:
+        hrun = hp.add_run("GET Consulting Srl")
+        hrun.font.size = Pt(8)
+
+    # Footer con sigla checklist e numerazione pagine
+    footer_codes = []
+    if "ESC Inspection Checklist" in active_checklists:
+        footer_codes.append("ESC")
+    if "CDWM Inspection Checklist" in active_checklists:
+        footer_codes.append("CDWM")
+    if "IAQ Inspection Checklist" in active_checklists:
+        footer_codes.append("IAQ")
+    footer_suffix = "/".join(footer_codes) if footer_codes else "LEED"
+    footer_caption = f"Checklist cantiere LEED - {footer_suffix}"
+
+    footer = section_page.footer
+    ftbl = footer.add_table(rows=1, cols=2, width=Mm(176))
+    ftbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    ftbl.autofit = False
+    ftbl.columns[0].width = Mm(116)
+    ftbl.columns[1].width = Mm(60)
+    fp_left = ftbl.cell(0, 0).paragraphs[0]
+    fp_left.paragraph_format.space_after = Pt(0)
+    r_left = fp_left.add_run(footer_caption)
+    r_left.font.size = Pt(8)
+
+    fp_right = ftbl.cell(0, 1).paragraphs[0]
+    fp_right.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    fp_right.paragraph_format.space_after = Pt(0)
+    r_pg_lbl = fp_right.add_run("Pagina / Page ")
+    r_pg_lbl.font.size = Pt(8)
+    fld_simple = OxmlElement("w:fldSimple")
+    fld_simple.set(qn("w:instr"), "PAGE")
+    fp_right._p.append(fld_simple)
+
+    # Titolo documento
+    title_p = doc.add_paragraph()
+    title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    title_p.paragraph_format.space_before = Pt(2)
+    title_p.paragraph_format.space_after = Pt(10)
+    _docx_write_bilingual(
+        title_p,
+        "Ispezione di cantiere LEED / LEED Construction Site Inspection",
+        font_size=15,
+        bold_all=True,
+    )
+
+    # Tabella informazioni generali (larghezza totale 176 mm)
+    meta_widths = [Mm(32), Mm(56), Mm(32), Mm(56)]
+    meta_tbl = doc.add_table(rows=7, cols=4)
+    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    meta_tbl.autofit = False
+    _docx_set_table_borders(meta_tbl)
+
+    for row in meta_tbl.rows:
+        for idx, w in enumerate(meta_widths):
+            row.cells[idx].width = w
+
+    header_cell = meta_tbl.cell(0, 0).merge(meta_tbl.cell(0, 3))
+    _docx_fill_cell(
+        header_cell,
+        "Informazioni generali / General information",
+        bilingual=True,
+        bold=True,
+        bg_hex=TEAL_HEX,
+        text_rgb=RGBColor(255, 255, 255),
+    )
+
+    meta_grid = [
+        (1, "Commessa / Project", metadata["project"], False, "Ispettore / Inspector", metadata["inspector"], False),
+        (2, "Data / Date", metadata["inspection_date"], False, "Titolo / Title", metadata["inspector_titles"], False),
+        (3, "Ora / Time", metadata["time_range"], False, "Email / Email", metadata["inspector_email"], False),
+        (4, "Fase costruzione / Construction phase", metadata["phase"], True, "Tipo ispezione / Inspection type", metadata["inspection_type"], True),
+    ]
+    for r_idx, l1, v1, b1, l2, v2, b2 in meta_grid:
+        _docx_fill_cell(meta_tbl.cell(r_idx, 0), l1, bilingual=True, bg_hex=LABEL_BG_HEX)
+        _docx_fill_cell(meta_tbl.cell(r_idx, 1), v1, bilingual=b1)
+        _docx_fill_cell(meta_tbl.cell(r_idx, 2), l2, bilingual=True, bg_hex=LABEL_BG_HEX)
+        _docx_fill_cell(meta_tbl.cell(r_idx, 3), v2, bilingual=b2)
+
+    _docx_fill_cell(meta_tbl.cell(5, 0), "Indirizzo / Address", bilingual=True, bg_hex=LABEL_BG_HEX)
+    addr_val = meta_tbl.cell(5, 1).merge(meta_tbl.cell(5, 3))
+    _docx_fill_cell(addr_val, metadata["address"], bilingual=False)
+
+    _docx_fill_cell(meta_tbl.cell(6, 0), "Meteo / Weather", bilingual=True, bg_hex=LABEL_BG_HEX)
+    weather_val = meta_tbl.cell(6, 1).merge(meta_tbl.cell(6, 3))
+    _docx_fill_cell(weather_val, metadata["weather"], bilingual=True)
+
+    sp1 = doc.add_paragraph()
+    sp1.paragraph_format.space_before = Pt(0)
+    sp1.paragraph_format.space_after = Pt(6)
+
+    # Tabella eventi meteorici e fuoriuscite
+    ev_tbl = doc.add_table(rows=3, cols=2)
+    ev_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    ev_tbl.autofit = False
+    _docx_set_table_borders(ev_tbl)
+    ev_rows = [
+        ("Evento meteorico dall'ultima ispezione? / Storm event since last inspection?", metadata["storm_event"]),
+        ("Fuoriuscita dall'ultima ispezione? / Discharges since the last inspection?", metadata["spill_past"]),
+        ("Fuoriuscita al momento dell'ispezione? / Discharges at the time of inspection?", metadata["spill_current"]),
+    ]
+    for idx, (q_txt, a_txt) in enumerate(ev_rows):
+        ev_tbl.rows[idx].cells[0].width = Mm(82)
+        ev_tbl.rows[idx].cells[1].width = Mm(94)
+        _docx_fill_cell(ev_tbl.cell(idx, 0), q_txt, bilingual=True, bg_hex=LABEL_BG_HEX)
+        _docx_fill_cell(ev_tbl.cell(idx, 1), a_txt, bilingual=True)
+
+    ENGLISH_ONLY_SECTIONS = {
+        "ESC Inspection Checklist",
+        "CDWM Inspection Checklist",
+        "IAQ Inspection Checklist",
+    }
+
+    chk_widths = [Mm(130), Mm(23), Mm(23)]
+
+    for section, questions in active_checklists.items():
+        sec_p = doc.add_paragraph()
+        sec_p.paragraph_format.space_before = Pt(10)
+        sec_p.paragraph_format.space_after = Pt(4)
+        sec_p.paragraph_format.keep_with_next = True
+        if section in ENGLISH_ONLY_SECTIONS:
+            r = sec_p.add_run(section)
+            r.italic = True
+            r.bold = True
+            r.font.size = Pt(11)
+        else:
+            _docx_write_bilingual(sec_p, section, font_size=11, bold_all=True)
+
+        tbl = doc.add_table(rows=1, cols=3)
+        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tbl.autofit = False
+        _docx_set_table_borders(tbl)
+
+        hdr_cells = tbl.rows[0].cells
+        for idx, w in enumerate(chk_widths):
+            hdr_cells[idx].width = w
+        # Ripete intestazione tabella su ogni pagina
+        trPr = tbl.rows[0]._tr.get_or_add_trPr()
+        trPr.append(OxmlElement("w:tblHeader"))
+
+        _docx_fill_cell(
+            hdr_cells[0],
+            "BMP o attività / BMP or activity",
+            bilingual=True,
+            bold=True,
+            bg_hex=TEAL_HEX,
+            text_rgb=RGBColor(255, 255, 255),
+        )
+        _docx_fill_cell(
+            hdr_cells[1],
+            "BMP inst.?",
+            bilingual=False,
+            bold=True,
+            align=WD_ALIGN_PARAGRAPH.CENTER,
+            bg_hex=TEAL_HEX,
+            text_rgb=RGBColor(255, 255, 255),
+        )
+        _docx_fill_cell(
+            hdr_cells[2],
+            "Manut. / Maint.?",
+            bilingual=True,
+            bold=True,
+            align=WD_ALIGN_PARAGRAPH.CENTER,
+            bg_hex=TEAL_HEX,
+            text_rgb=RGBColor(255, 255, 255),
+        )
+
+        section_index = list(CHECKLIST_DATA.keys()).index(section)
+        for question_index, question in enumerate(questions):
+            key = f"q_{section_index}_{question_index}"
+            answer = answers.get(key, {})
+            bmp_inst = answer.get("bmp_installed", "Da verificare / TBD")
+            bmp_maint = answer.get("bmp_maintenance", "Da verificare / TBD")
+            note = answer.get("note", "").strip()
+            photos = answer.get("photos", [])
+
+            q_row = tbl.add_row()
+            for idx, w in enumerate(chk_widths):
+                q_row.cells[idx].width = w
+            _docx_fill_cell(q_row.cells[0], question, bilingual=True, bold=True)
+            _docx_fill_cell(
+                q_row.cells[1],
+                bmp_inst,
+                bilingual=True,
+                align=WD_ALIGN_PARAGRAPH.CENTER,
+                bg_hex=BMP_INSTALLED_HEX.get(bmp_inst),
+            )
+            _docx_fill_cell(
+                q_row.cells[2],
+                bmp_maint,
+                bilingual=True,
+                align=WD_ALIGN_PARAGRAPH.CENTER,
+                bg_hex=BMP_MAINTENANCE_HEX.get(bmp_maint),
+            )
+
+            n_row = tbl.add_row()
+            for idx, w in enumerate(chk_widths):
+                n_row.cells[idx].width = w
+            note_cell = n_row.cells[0].merge(n_row.cells[2])
+            note_cell.text = ""
+            _docx_set_cell_margins(note_cell)
+            _docx_set_cell_bg(note_cell, NOTE_BG_HEX)
+            np = note_cell.paragraphs[0]
+            np.paragraph_format.space_before = Pt(0)
+            np.paragraph_format.space_after = Pt(0)
+            r_b1 = np.add_run("Note-Evidenze / ")
+            r_b1.bold = True
+            r_b1.font.size = Pt(8.5)
+            r_b2 = np.add_run("Notes")
+            r_b2.bold = True
+            r_b2.italic = True
+            r_b2.font.size = Pt(8.5)
+            r_b3 = np.add_run(f": {note if note else '—'}")
+            r_b3.font.size = Pt(8.5)
+
+            if photos:
+                p_row = tbl.add_row()
+                for idx, w in enumerate(chk_widths):
+                    p_row.cells[idx].width = w
+                photo_cell = p_row.cells[0].merge(p_row.cells[2])
+                photo_cell.text = ""
+                _docx_set_cell_margins(photo_cell, top=80, bottom=80, left=100, right=100)
+                pp = photo_cell.paragraphs[0]
+                pp.paragraph_format.space_before = Pt(0)
+                pp.paragraph_format.space_after = Pt(2)
+                for p_idx, photo in enumerate(photos):
+                    run_img = pp.add_run()
+                    run_img.add_picture(BytesIO(photo["data"]), width=Mm(82))
+                    if p_idx % 2 == 0 and p_idx < len(photos) - 1:
+                        pp.add_run("   ")
+                    elif p_idx % 2 == 1 and p_idx < len(photos) - 1:
+                        pp = photo_cell.add_paragraph()
+                        pp.paragraph_format.space_before = Pt(2)
+                        pp.paragraph_format.space_after = Pt(2)
+
+    # Osservazioni generali
+    obs_h = doc.add_paragraph()
+    obs_h.paragraph_format.space_before = Pt(10)
+    obs_h.paragraph_format.space_after = Pt(3)
+    obs_h.paragraph_format.keep_with_next = True
+    _docx_write_bilingual(obs_h, "Osservazioni generali / General Notes", font_size=11, bold_all=True)
+
+    obs_p = doc.add_paragraph()
+    obs_p.paragraph_format.space_after = Pt(8)
+    _docx_write_bilingual(
+        obs_p,
+        metadata["general_notes"] or "Nessuna osservazione aggiuntiva. / No additional notes.",
+        font_size=8.5,
+    )
+
+    # Riquadri non conformità
+    def add_docx_nc_box(header_text: str, content_text: str):
+        box = doc.add_table(rows=2, cols=1)
+        box.alignment = WD_TABLE_ALIGNMENT.CENTER
+        box.autofit = False
+        _docx_set_table_borders(box, border_color="A9B8B2")
+        box.rows[0].cells[0].width = Mm(176)
+        box.rows[1].cells[0].width = Mm(176)
+        _docx_fill_cell(
+            box.cell(0, 0),
+            header_text,
+            bilingual=True,
+            bold=True,
+            bg_hex=TEAL_HEX,
+            text_rgb=RGBColor(255, 255, 255),
+        )
+        _docx_fill_cell(
+            box.cell(1, 0),
+            content_text.strip() if content_text.strip() else "\n\n",
+            bilingual=False,
+        )
+
+    add_docx_nc_box("Non conformità rilevate / Non-compliance", metadata.get("non_compliance", ""))
+    sp_nc = doc.add_paragraph()
+    sp_nc.paragraph_format.space_after = Pt(4)
+    add_docx_nc_box(
+        "Risoluzione non conformità rilevate precedentemente / Previous non-compliance resolution",
+        metadata.get("prev_non_compliance_res", ""),
+    )
+
+    sig_p = doc.add_paragraph()
+    sig_p.paragraph_format.space_before = Pt(14)
+    _docx_write_bilingual(
+        sig_p,
+        "Firma ispettore / Inspector Signature: ____________________________________",
+        font_size=9,
+    )
+
+    out_buf = BytesIO()
+    doc.save(out_buf)
+    return out_buf.getvalue()
+
+
 st.set_page_config(page_title="Checklist cantiere LEED / LEED Site Checklist", page_icon="✅", layout="wide")
 
 st.markdown(
@@ -965,8 +1401,8 @@ st.markdown(
 
 st.title("Ispezione di cantiere / Construction Site Inspection · LEED")
 st.markdown(
-    '<p class="intro">Compila le verifiche, registra evidenze e azioni correttive, poi scarica il verbale in PDF. / '
-    "Complete the verifications, record evidence and corrective actions, then download the PDF report.</p>",
+    '<p class="intro">Compila le verifiche, registra evidenze e azioni correttive, poi scarica il verbale in PDF o Word. / '
+    "Complete the verifications, record evidence and corrective actions, then download the PDF or Word report.</p>",
     unsafe_allow_html=True,
 )
 
@@ -1249,26 +1685,40 @@ else:
         for question_index, _ in enumerate(questions)
     }
 
-    output_filename, validation_errors = _build_pdf_filename(
+    base_filename, validation_errors = _build_report_base_filename(
         inspection_date,
         current_project,
         active_checklists,
-        ext="pdf",
     )
 
     if validation_errors:
         st.warning(
-            "Impossibile generare o scaricare il PDF perché "
+            "Impossibile generare o scaricare i report perché "
             + ", ".join(validation_errors)
             + "."
         )
-        st.button("Scarica checklist in PDF / Download PDF checklist", disabled=True, type="primary")
+        dl_col1, dl_col2 = st.columns(2)
+        with dl_col1:
+            st.button("Scarica checklist in PDF / Download PDF checklist", disabled=True, type="primary")
+        with dl_col2:
+            st.button("Scarica checklist in Word (.docx) / Download Word checklist", disabled=True)
     else:
         pdf_bytes = make_pdf(metadata, answers, active_checklists)
-        st.download_button(
-            "Scarica checklist in PDF / Download PDF checklist",
-            data=pdf_bytes,
-            file_name=output_filename,
-            mime="application/pdf",
-            type="primary",
-        )
+        docx_bytes = make_docx(metadata, answers, active_checklists)
+
+        dl_col1, dl_col2 = st.columns(2)
+        with dl_col1:
+            st.download_button(
+                "Scarica checklist in PDF / Download PDF checklist",
+                data=pdf_bytes,
+                file_name=f"{base_filename}.pdf",
+                mime="application/pdf",
+                type="primary",
+            )
+        with dl_col2:
+            st.download_button(
+                "Scarica checklist in Word (.docx) / Download Word checklist",
+                data=docx_bytes,
+                file_name=f"{base_filename}.docx",
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
