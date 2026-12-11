@@ -379,7 +379,7 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
     except Exception:
         pass
 
-    max_dim = 650
+    max_dim = 600
     if max(img.size) > max_dim:
         img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
 
@@ -780,6 +780,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         row_heights = [None]
 
         for question_index, question in enumerate(questions):
+            question_number = question_index + 1
             key = f"q_{section_index}_{question_index}"
             answer = answers.get(key, {})
             bmp_inst = answer.get("bmp_installed", "Da verificare / TBD")
@@ -788,7 +789,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             photos = answer.get("photos", [])
 
             rows.append([
-                para(question, "SmallCell", bilingual=True, bold=True),
+                para(f"{question_number}. {question}", "SmallCell", bilingual=True, bold=True),
                 para(bmp_inst, "SmallCellCenter", bilingual=True),
                 para(bmp_maint, "SmallCellCenter", bilingual=True),
             ])
@@ -812,16 +813,16 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             current_row += 1
 
             if photos:
-                photos_per_row = 2
-                photo_col_width = 81.5 * mm
+                photos_per_row = 3
+                photo_col_width = 57.5 * mm
                 for chunk_start in range(0, len(photos), photos_per_row):
                     chunk = photos[chunk_start:chunk_start + photos_per_row]
                     photo_cells = []
                     for photo in chunk:
                         img = ReportImage(
                             BytesIO(photo["data"]),
-                            width=79 * mm,
-                            height=51 * mm,
+                            width=54 * mm,
+                            height=35 * mm,
                             kind="bound",
                         )
                         img.hAlign = "LEFT"
@@ -835,9 +836,9 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                             [
                                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
                             ]
                         )
                     )
@@ -1226,7 +1227,6 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         hdr_cells = tbl.rows[0].cells
         for idx, w in enumerate(chk_widths):
             hdr_cells[idx].width = w
-        # Ripete intestazione tabella su ogni pagina
         trPr = tbl.rows[0]._tr.get_or_add_trPr()
         trPr.append(OxmlElement("w:tblHeader"))
 
@@ -1259,6 +1259,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
 
         section_index = list(CHECKLIST_DATA.keys()).index(section)
         for question_index, question in enumerate(questions):
+            question_number = question_index + 1
             key = f"q_{section_index}_{question_index}"
             answer = answers.get(key, {})
             bmp_inst = answer.get("bmp_installed", "Da verificare / TBD")
@@ -1269,7 +1270,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             q_row = tbl.add_row()
             for idx, w in enumerate(chk_widths):
                 q_row.cells[idx].width = w
-            _docx_fill_cell(q_row.cells[0], question, bilingual=True, bold=True)
+            _docx_fill_cell(q_row.cells[0], f"{question_number}. {question}", bilingual=True, bold=True)
             _docx_fill_cell(
                 q_row.cells[1],
                 bmp_inst,
@@ -1317,10 +1318,10 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                 pp.paragraph_format.space_after = Pt(2)
                 for p_idx, photo in enumerate(photos):
                     run_img = pp.add_run()
-                    run_img.add_picture(BytesIO(photo["data"]), width=Mm(82))
-                    if p_idx % 2 == 0 and p_idx < len(photos) - 1:
-                        pp.add_run("   ")
-                    elif p_idx % 2 == 1 and p_idx < len(photos) - 1:
+                    run_img.add_picture(BytesIO(photo["data"]), width=Mm(54))
+                    if p_idx % 3 != 2 and p_idx < len(photos) - 1:
+                        pp.add_run("  ")
+                    elif p_idx % 3 == 2 and p_idx < len(photos) - 1:
                         pp = photo_cell.add_paragraph()
                         pp.paragraph_format.space_before = Pt(2)
                         pp.paragraph_format.space_after = Pt(2)
@@ -1545,10 +1546,11 @@ else:
         total_count += len(questions)
         with st.expander(section, expanded=True):
             for question_index, question in enumerate(questions):
+                question_number = question_index + 1
                 key = f"q_{section_index}_{question_index}"
                 question_col, status_col1, status_col2 = st.columns([2, 1, 1])
                 with question_col:
-                    st.markdown(f"**{question}**")
+                    st.markdown(f"**{question_number}. {question}**")
                     uploaded_photos = st.file_uploader(
                         "Foto della verifica / Verification photo",
                         type=["jpg", "jpeg", "png", "heic", "heif"],
