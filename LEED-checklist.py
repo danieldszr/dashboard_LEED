@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 import io
 import re
+import zipfile
 
 import requests
 import streamlit as st
@@ -1715,16 +1716,24 @@ else:
             + ", ".join(validation_errors)
             + "."
         )
-        dl_col1, dl_col2 = st.columns(2)
+        dl_col1, dl_col2, dl_col3 = st.columns(3)
         with dl_col1:
             st.button("Scarica checklist in PDF / Download PDF checklist", disabled=True, type="primary")
         with dl_col2:
             st.button("Scarica checklist in Word (.docx) / Download Word checklist", disabled=True)
+        with dl_col3:
+            st.button("Scarica PDF + Word (.zip) / Download PDF + Word (.zip)", disabled=True)
     else:
         pdf_bytes = make_pdf(metadata, answers, active_checklists)
         docx_bytes = make_docx(metadata, answers, active_checklists)
 
-        dl_col1, dl_col2 = st.columns(2)
+        zip_buffer = BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(f"{base_filename}.pdf", pdf_bytes)
+            archive.writestr(f"{base_filename}.docx", docx_bytes)
+        zip_bytes = zip_buffer.getvalue()
+
+        dl_col1, dl_col2, dl_col3 = st.columns(3)
         with dl_col1:
             st.download_button(
                 "Scarica checklist in PDF / Download PDF checklist",
@@ -1739,4 +1748,11 @@ else:
                 data=docx_bytes,
                 file_name=f"{base_filename}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        with dl_col3:
+            st.download_button(
+                "Scarica PDF + Word (.zip) / Download PDF + Word (.zip)",
+                data=zip_bytes,
+                file_name=f"{base_filename}.zip",
+                mime="application/zip",
             )
