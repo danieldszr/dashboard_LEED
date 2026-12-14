@@ -92,6 +92,20 @@ CHECKLIST_FILENAME_MAP = {
     "IAQ Inspection Checklist": "IAQ",
 }
 
+
+def _build_report_title(active_checklists: dict) -> str:
+    checklist_codes = [
+        code
+        for section, code in CHECKLIST_FILENAME_MAP.items()
+        if section in active_checklists
+    ]
+    checklist_suffix = "/".join(checklist_codes)
+    return (
+        f"Ispezione di cantiere LEED - {checklist_suffix} / "
+        f"LEED - {checklist_suffix} Inspection Checklist"
+    )
+
+
 STATUSES = ("Da verificare / TBD", "Sì / Yes", "No", "N/A")
 
 GREEN_HEX = "DDF3E5"
@@ -593,6 +607,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     left_margin = 17 * mm
     right_margin = 17 * mm
     content_left_x = left_margin + 6
+    report_title = _build_report_title(active_checklists)
 
     doc = SimpleDocTemplate(
         buffer,
@@ -602,7 +617,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         leftMargin=left_margin,
         topMargin=22 * mm,
         bottomMargin=18 * mm,
-        title="Ispezione di cantiere LEED / LEED Inspection Checklist",
+        title=report_title,
         author="Dashboard checklist LEED",
     )
     styles = getSampleStyleSheet()
@@ -686,7 +701,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
 
     story = [
         Paragraph(
-            "Ispezione di cantiere LEED / <i>LEED Inspection Checklist</i>",
+            format_bilingual(report_title),
             styles["ChecklistTitle"],
         ),
         Spacer(1, 4 * mm),
@@ -1067,6 +1082,7 @@ def _docx_fill_cell(
 def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     """Genera il verbale modificabile in formato Word (.docx) con la stessa struttura del PDF."""
     doc = Document()
+    report_title = _build_report_title(active_checklists)
 
     section_page = doc.sections[0]
     section_page.page_width = Mm(210)
@@ -1132,7 +1148,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     title_p.paragraph_format.space_after = Pt(10)
     _docx_write_bilingual(
         title_p,
-        "Ispezione di cantiere LEED / LEED Inspection Checklist",
+        report_title,
         font_size=15,
         bold_all=True,
     )
