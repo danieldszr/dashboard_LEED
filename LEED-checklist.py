@@ -101,8 +101,8 @@ def _build_report_title(active_checklists: dict) -> str:
     ]
     checklist_suffix = "/".join(checklist_codes)
     return (
-        f"Ispezione di cantiere LEED - {checklist_suffix} / "
-        f"LEED - {checklist_suffix} Site Inspection"
+        f"Ispezione di cantiere LEED · {checklist_suffix} / "
+        f"LEED · {checklist_suffix} Site Inspection"
     )
 
 
