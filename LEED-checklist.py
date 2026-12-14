@@ -942,7 +942,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     if "IAQ Inspection Checklist" in active_checklists:
         footer_codes.append("IAQ")
     footer_suffix = "/".join(footer_codes) if footer_codes else "LEED"
-    footer_caption = f"Checklist cantiere LEED - {footer_suffix}"
+    footer_caption = f"Checklist LEED - {footer_suffix}"
 
     logo_reader = None
     if LOGO_PATH.is_file():
@@ -1119,7 +1119,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     if "IAQ Inspection Checklist" in active_checklists:
         footer_codes.append("IAQ")
     footer_suffix = "/".join(footer_codes) if footer_codes else "LEED"
-    footer_caption = f"Checklist cantiere LEED - {footer_suffix}"
+    footer_caption = f"Checklist LEED - {footer_suffix}"
 
     footer = section_page.footer
     ftbl = footer.add_table(rows=1, cols=2, width=Mm(176))
