@@ -602,7 +602,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         leftMargin=left_margin,
         topMargin=22 * mm,
         bottomMargin=18 * mm,
-        title="Ispezione di cantiere LEED / LEED Construction Site Inspection",
+        title="Ispezione di cantiere LEED / LEED Inspection Checklist",
         author="Dashboard checklist LEED",
     )
     styles = getSampleStyleSheet()
@@ -686,7 +686,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
 
     story = [
         Paragraph(
-            "Ispezione di cantiere LEED / <i>LEED Construction Site Inspection</i>",
+            "Ispezione di cantiere LEED / <i>LEED Inspection Checklist</i>",
             styles["ChecklistTitle"],
         ),
         Spacer(1, 4 * mm),
@@ -1132,7 +1132,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     title_p.paragraph_format.space_after = Pt(10)
     _docx_write_bilingual(
         title_p,
-        "Ispezione di cantiere LEED / LEED Construction Site Inspection",
+        "Ispezione di cantiere LEED / LEED Inspection Checklist",
         font_size=15,
         bold_all=True,
     )
@@ -1400,7 +1400,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.title("Ispezione di cantiere / Construction Site Inspection · LEED")
+st.title("Ispezione di cantiere / Inspection Checklist · LEED")
 st.markdown(
     '<p class="intro">Compila le verifiche, registra evidenze e azioni correttive, poi scarica il verbale in PDF o Word. / '
     "Complete the verifications, record evidence and corrective actions, then download the PDF or Word report.</p>",
