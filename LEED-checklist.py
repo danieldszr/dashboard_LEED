@@ -1400,7 +1400,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     return out_buf.getvalue()
 
 
-st.set_page_config(page_title="Checklist cantiere LEED / LEED Site Checklist", page_icon="✅", layout="wide")
+st.set_page_config(page_title="LEED Site Inspection Checklist", page_icon="✅", layout="wide")
 
 st.markdown(
     """
