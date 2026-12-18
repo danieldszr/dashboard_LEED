@@ -24,6 +24,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
     Paragraph,
     Image as ReportImage,
+    PageBreak,
     SimpleDocTemplate,
     Spacer,
     Table,
@@ -907,6 +908,8 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         )
         return box
 
+    story.append(PageBreak())
+    story.append(para("Non conformità / Non-compliance", "SectionHeading"))
     story.append(
         build_nc_box(
             "Non conformità rilevate / Non-compliance",
@@ -1356,6 +1359,17 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             content_text.strip() if content_text.strip() else "\n\n",
             bilingual=False,
         )
+
+    doc.add_page_break()
+    nc_section = doc.add_paragraph()
+    nc_section.paragraph_format.space_after = Pt(6)
+    nc_section.paragraph_format.keep_with_next = True
+    _docx_write_bilingual(
+        nc_section,
+        "Non conformità / Non-compliance",
+        font_size=11,
+        bold_all=True,
+    )
 
     add_docx_nc_box("Non conformità rilevate / Non-compliance", metadata.get("non_compliance", ""))
     sp_nc = doc.add_paragraph()
