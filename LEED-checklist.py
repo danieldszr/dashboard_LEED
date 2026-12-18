@@ -24,7 +24,6 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
     Paragraph,
     Image as ReportImage,
-    PageBreak,
     SimpleDocTemplate,
     Spacer,
     Table,
@@ -110,16 +109,25 @@ def _build_report_title(active_checklists: dict) -> str:
 
 STATUSES = ("Da verificare / TBD", "Sì / Yes", "No", "N/A")
 
-GREEN_HEX = "DDF3E5"
-RED_HEX = "FCE1DF"
+# Paleta corporativa contemporánea manteniendo #4FA8BA
 TEAL_HEX = "4FA8BA"
-LABEL_BG_HEX = "EDF3F1"
-NOTE_BG_HEX = "FAFBFB"
-BORDER_HEX = "D6DEDA"
+HEADER_BG_HEX = "F1F5F9"
+LABEL_BG_HEX = "EEF7F9"
+NOTE_BG_HEX = "F8FAFC"
+BORDER_HEX = "E2E8F0"
+TEXT_DARK_HEX = "0F172A"
+
+GREEN_HEX = "ECFDF5"
+RED_HEX = "FEF2F2"
 
 GREEN_FILL = colors.HexColor(f"#{GREEN_HEX}")
 RED_FILL = colors.HexColor(f"#{RED_HEX}")
 HEADER_TEAL = colors.HexColor(f"#{TEAL_HEX}")
+HEADER_BG = colors.HexColor(f"#{HEADER_BG_HEX}")
+LABEL_BG = colors.HexColor(f"#{LABEL_BG_HEX}")
+NOTE_BG = colors.HexColor(f"#{NOTE_BG_HEX}")
+BORDER_COLOR = colors.HexColor(f"#{BORDER_HEX}")
+TEXT_DARK = colors.HexColor(f"#{TEXT_DARK_HEX}")
 
 BMP_INSTALLED_COLORS = {
     "Sì / Yes": GREEN_FILL,
@@ -450,7 +458,7 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
 
     draw.rectangle(
         [box_left, box_top, box_right, box_bottom],
-        fill=(23, 59, 53, 220),
+        fill=(15, 23, 42, 215),
     )
 
     current_y = box_top + pad_y
@@ -623,7 +631,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         author="Dashboard checklist LEED",
     )
     styles = getSampleStyleSheet()
-    styles["BodyText"].textColor = colors.black
+    styles["BodyText"].textColor = TEXT_DARK
 
     styles.add(
         ParagraphStyle(
@@ -633,7 +641,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             fontSize=16,
             leading=20,
             alignment=TA_CENTER,
-            textColor=colors.black,
+            textColor=TEXT_DARK,
             spaceAfter=5 * mm,
         )
     )
@@ -643,9 +651,9 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             parent=styles["Heading2"],
             fontSize=11,
             leading=14,
-            textColor=colors.black,
-            spaceBefore=5 * mm,
-            spaceAfter=2 * mm,
+            textColor=TEXT_DARK,
+            spaceBefore=6 * mm,
+            spaceAfter=2.5 * mm,
         )
     )
     styles.add(
@@ -653,8 +661,8 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             name="SmallCell",
             parent=styles["BodyText"],
             fontSize=8,
-            leading=10,
-            textColor=colors.black,
+            leading=10.5,
+            textColor=TEXT_DARK,
             spaceAfter=0,
         )
     )
@@ -663,8 +671,8 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             name="SmallCellCenter",
             parent=styles["BodyText"],
             fontSize=8,
-            leading=10,
-            textColor=colors.black,
+            leading=10.5,
+            textColor=TEXT_DARK,
             spaceAfter=0,
             alignment=TA_CENTER,
         )
@@ -676,7 +684,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             fontName="Helvetica-Bold",
             fontSize=8,
             leading=10,
-            textColor=colors.white,
+            textColor=TEXT_DARK,
             spaceAfter=0,
         )
     )
@@ -687,7 +695,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             fontName="Helvetica-Bold",
             fontSize=8,
             leading=10,
-            textColor=colors.white,
+            textColor=TEXT_DARK,
             alignment=TA_CENTER,
             spaceAfter=0,
         )
@@ -722,23 +730,24 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     metadata_table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), HEADER_TEAL),
+                ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+                ("LINEBELOW", (0, 0), (-1, 0), 1.5, HEADER_TEAL),
                 ("SPAN", (0, 0), (3, 0)),
-                ("BACKGROUND", (0, 1), (0, -1), colors.HexColor("#EDF3F1")),
-                ("BACKGROUND", (2, 1), (2, 4), colors.HexColor("#EDF3F1")),
-                ("TEXTCOLOR", (0, 1), (-1, -1), colors.black),
-                ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D6DEDA")),
+                ("BACKGROUND", (0, 1), (0, -1), LABEL_BG),
+                ("BACKGROUND", (2, 1), (2, 4), LABEL_BG),
+                ("TEXTCOLOR", (0, 1), (-1, -1), TEXT_DARK),
+                ("LINEBELOW", (0, 1), (-1, -1), 0.5, BORDER_COLOR),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                 ("SPAN", (1, 5), (3, 5)),
                 ("SPAN", (1, 6), (3, 6)),
             ]
         )
     )
-    story.extend([metadata_table, Spacer(1, 3 * mm)])
+    story.extend([metadata_table, Spacer(1, 4 * mm)])
 
     events_rows = [
         [para("Evento meteorico dall'ultima ispezione? / Storm event since last inspection?"), para(metadata["storm_event"])],
@@ -749,18 +758,19 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     events_table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EDF3F1")),
-                ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
-                ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D6DEDA")),
+                ("BACKGROUND", (0, 0), (0, -1), LABEL_BG),
+                ("TEXTCOLOR", (0, 0), (-1, -1), TEXT_DARK),
+                ("LINEABOVE", (0, 0), (-1, 0), 0.5, BORDER_COLOR),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.5, BORDER_COLOR),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
             ]
         )
     )
-    story.extend([events_table, Spacer(1, 3 * mm)])
+    story.extend([events_table, Spacer(1, 4 * mm)])
 
     ENGLISH_ONLY_SECTIONS = {
         "ESC Inspection Checklist",
@@ -781,15 +791,15 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             para("Manut. / Maint.?", "TableHeaderCenter"),
         ]]
         table_style = [
-            ("BACKGROUND", (0, 0), (-1, 0), HEADER_TEAL),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("TEXTCOLOR", (0, 1), (-1, -1), colors.black),
-            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D6DEDA")),
+            ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+            ("LINEBELOW", (0, 0), (-1, 0), 1.5, HEADER_TEAL),
+            ("TEXTCOLOR", (0, 1), (-1, -1), TEXT_DARK),
+            ("LINEBELOW", (0, 1), (-1, -1), 0.5, BORDER_COLOR),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 5),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ]
 
         section_index = list(CHECKLIST_DATA.keys()).index(section)
@@ -826,7 +836,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             ])
             row_heights.append(None)
             table_style.append(("SPAN", (0, current_row), (2, current_row)))
-            table_style.append(("BACKGROUND", (0, current_row), (2, current_row), colors.HexColor("#FAFBFB")))
+            table_style.append(("BACKGROUND", (0, current_row), (2, current_row), NOTE_BG))
             current_row += 1
 
             if photos:
@@ -869,8 +879,7 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                 row_heights.append(3 * mm)
                 table_style.append(("SPAN", (0, current_row), (2, current_row)))
                 table_style.append(("BACKGROUND", (0, current_row), (2, current_row), colors.white))
-                table_style.append(("LINEBEFORE", (0, current_row), (0, current_row), 0, colors.white))
-                table_style.append(("LINEAFTER", (2, current_row), (2, current_row), 0, colors.white))
+                table_style.append(("LINEBELOW", (0, current_row), (2, current_row), 0, colors.white))
                 table_style.append(("TOPPADDING", (0, current_row), (2, current_row), 0))
                 table_style.append(("BOTTOMPADDING", (0, current_row), (2, current_row), 0))
                 current_row += 1
@@ -895,21 +904,22 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         box.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (0, 0), HEADER_TEAL),
-                    ("TEXTCOLOR", (0, 1), (0, 1), colors.black),
-                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#A9B8B2")),
+                    ("BACKGROUND", (0, 0), (0, 0), HEADER_BG),
+                    ("LINEBELOW", (0, 0), (0, 0), 1.5, HEADER_TEAL),
+                    ("LINEBELOW", (0, 1), (0, 1), 0.5, BORDER_COLOR),
+                    ("TEXTCOLOR", (0, 1), (0, 1), TEXT_DARK),
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
                 ]
             )
         )
         return box
 
-    story.append(PageBreak())
-    story.append(para("Non conformità / Non-compliance", "SectionHeading"))
+    # Separador explícito para que las non-conformità queden separadas de las preguntas
+    story.append(Spacer(1, 6 * mm))
     story.append(
         build_nc_box(
             "Non conformità rilevate / Non-compliance",
@@ -968,11 +978,11 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             )
         else:
             canvas.setFont("Helvetica", 8)
-            canvas.setFillColor(colors.black)
+            canvas.setFillColor(TEXT_DARK)
             canvas.drawString(content_left_x, A4[1] - 12 * mm, "GET Consulting Srl")
 
         canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(colors.black)
+        canvas.setFillColor(colors.HexColor("#64748B"))
         canvas.drawString(content_left_x, 10 * mm, footer_caption)
         canvas.drawRightString(A4[0] - right_margin - 6, 10 * mm, f"Pagina / Page {document.page}")
         canvas.restoreState()
@@ -986,7 +996,17 @@ def _docx_set_cell_bg(cell, hex_color: str):
     cell._tc.get_or_add_tcPr().append(shading)
 
 
-def _docx_set_cell_margins(cell, top=80, bottom=80, left=100, right=100):
+def _docx_set_cell_bottom_border(cell, hex_color: str, sz: str = "12"):
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcBorders = parse_xml(
+        f'<w:tcBorders {nsdecls("w")}>'
+        f'<w:bottom w:val="single" w:sz="{sz}" w:space="0" w:color="{hex_color}"/>'
+        f"</w:tcBorders>"
+    )
+    tcPr.append(tcBorders)
+
+
+def _docx_set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for side, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -1001,12 +1021,12 @@ def _docx_set_table_borders(table, border_color: str = BORDER_HEX):
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:top w:val="none"/>'
         f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
-        f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
-        f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:left w:val="none"/>'
+        f'<w:right w:val="none"/>'
         f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
-        f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+        f'<w:insideV w:val="none"/>'
         f"</w:tblBorders>"
     )
     tblPr.append(borders)
@@ -1093,7 +1113,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     normal_style = doc.styles["Normal"]
     normal_style.font.name = "Calibri"
     normal_style.font.size = Pt(9)
-    normal_style.font.color.rgb = RGBColor(0, 0, 0)
+    normal_style.font.color.rgb = RGBColor(15, 23, 42)
 
     # Header con logo GET Consulting
     header = section_page.header
@@ -1127,12 +1147,14 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
     fp_left.paragraph_format.space_after = Pt(0)
     r_left = fp_left.add_run(footer_caption)
     r_left.font.size = Pt(8)
+    r_left.font.color.rgb = RGBColor(100, 116, 139)
 
     fp_right = ftbl.cell(0, 1).paragraphs[0]
     fp_right.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     fp_right.paragraph_format.space_after = Pt(0)
     r_pg_lbl = fp_right.add_run("Pagina / Page ")
     r_pg_lbl.font.size = Pt(8)
+    r_pg_lbl.font.color.rgb = RGBColor(100, 116, 139)
     fld_simple = OxmlElement("w:fldSimple")
     fld_simple.set(qn("w:instr"), "PAGE")
     fp_right._p.append(fld_simple)
@@ -1147,6 +1169,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         report_title,
         font_size=15,
         bold_all=True,
+        color_rgb=RGBColor(15, 23, 42),
     )
 
     # Tabella informazioni generali (larghezza totale 176 mm)
@@ -1166,9 +1189,10 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         "Informazioni generali / General information",
         bilingual=True,
         bold=True,
-        bg_hex=TEAL_HEX,
-        text_rgb=RGBColor(255, 255, 255),
+        bg_hex=HEADER_BG_HEX,
+        text_rgb=RGBColor(15, 23, 42),
     )
+    _docx_set_cell_bottom_border(header_cell, TEAL_HEX, sz="12")
 
     meta_grid = [
         (1, "Commessa / Project", metadata["project"], False, "Ispettore / Inspector", metadata["inspector"], False),
@@ -1192,7 +1216,7 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
 
     sp1 = doc.add_paragraph()
     sp1.paragraph_format.space_before = Pt(0)
-    sp1.paragraph_format.space_after = Pt(6)
+    sp1.paragraph_format.space_after = Pt(8)
 
     # Tabella eventi meteorici e fuoriuscite
     ev_tbl = doc.add_table(rows=3, cols=2)
@@ -1220,8 +1244,8 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
 
     for section, questions in active_checklists.items():
         sec_p = doc.add_paragraph()
-        sec_p.paragraph_format.space_before = Pt(10)
-        sec_p.paragraph_format.space_after = Pt(4)
+        sec_p.paragraph_format.space_before = Pt(12)
+        sec_p.paragraph_format.space_after = Pt(5)
         sec_p.paragraph_format.keep_with_next = True
         if section in ENGLISH_ONLY_SECTIONS:
             r = sec_p.add_run(section)
@@ -1247,27 +1271,32 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             "BMP o attività / BMP or activity",
             bilingual=True,
             bold=True,
-            bg_hex=TEAL_HEX,
-            text_rgb=RGBColor(255, 255, 255),
+            bg_hex=HEADER_BG_HEX,
+            text_rgb=RGBColor(15, 23, 42),
         )
+        _docx_set_cell_bottom_border(hdr_cells[0], TEAL_HEX, sz="12")
+
         _docx_fill_cell(
             hdr_cells[1],
             "BMP inst.?",
             bilingual=False,
             bold=True,
             align=WD_ALIGN_PARAGRAPH.CENTER,
-            bg_hex=TEAL_HEX,
-            text_rgb=RGBColor(255, 255, 255),
+            bg_hex=HEADER_BG_HEX,
+            text_rgb=RGBColor(15, 23, 42),
         )
+        _docx_set_cell_bottom_border(hdr_cells[1], TEAL_HEX, sz="12")
+
         _docx_fill_cell(
             hdr_cells[2],
             "Manut. / Maint.?",
             bilingual=True,
             bold=True,
             align=WD_ALIGN_PARAGRAPH.CENTER,
-            bg_hex=TEAL_HEX,
-            text_rgb=RGBColor(255, 255, 255),
+            bg_hex=HEADER_BG_HEX,
+            text_rgb=RGBColor(15, 23, 42),
         )
+        _docx_set_cell_bottom_border(hdr_cells[2], TEAL_HEX, sz="12")
 
         section_index = list(CHECKLIST_DATA.keys()).index(section)
         for question_index, question in enumerate(questions):
@@ -1338,12 +1367,12 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                         pp.paragraph_format.space_before = Pt(2)
                         pp.paragraph_format.space_after = Pt(2)
 
-    # Riquadri non conformità
+    # Riquadri non conformità (tabella separata grazie al paragrafo intermedio)
     def add_docx_nc_box(header_text: str, content_text: str):
         box = doc.add_table(rows=2, cols=1)
         box.alignment = WD_TABLE_ALIGNMENT.CENTER
         box.autofit = False
-        _docx_set_table_borders(box, border_color="A9B8B2")
+        _docx_set_table_borders(box, border_color=BORDER_HEX)
         box.rows[0].cells[0].width = Mm(176)
         box.rows[1].cells[0].width = Mm(176)
         _docx_fill_cell(
@@ -1351,29 +1380,24 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
             header_text,
             bilingual=True,
             bold=True,
-            bg_hex=TEAL_HEX,
-            text_rgb=RGBColor(255, 255, 255),
+            bg_hex=HEADER_BG_HEX,
+            text_rgb=RGBColor(15, 23, 42),
         )
+        _docx_set_cell_bottom_border(box.cell(0, 0), TEAL_HEX, sz="12")
         _docx_fill_cell(
             box.cell(1, 0),
             content_text.strip() if content_text.strip() else "\n\n",
             bilingual=False,
         )
 
-    doc.add_page_break()
-    nc_section = doc.add_paragraph()
-    nc_section.paragraph_format.space_after = Pt(6)
-    nc_section.paragraph_format.keep_with_next = True
-    _docx_write_bilingual(
-        nc_section,
-        "Non conformità / Non-compliance",
-        font_size=11,
-        bold_all=True,
-    )
+    sp_before_nc = doc.add_paragraph()
+    sp_before_nc.paragraph_format.space_before = Pt(0)
+    sp_before_nc.paragraph_format.space_after = Pt(10)
 
     add_docx_nc_box("Non conformità rilevate / Non-compliance", metadata.get("non_compliance", ""))
     sp_nc = doc.add_paragraph()
-    sp_nc.paragraph_format.space_after = Pt(4)
+    sp_nc.paragraph_format.space_before = Pt(0)
+    sp_nc.paragraph_format.space_after = Pt(6)
     add_docx_nc_box(
         "Risoluzione non conformità rilevate precedentemente / Previous non-compliance resolution",
         metadata.get("prev_non_compliance_res", ""),
@@ -1397,15 +1421,67 @@ st.set_page_config(page_title="LEED Site Inspection Checklist", page_icon="✅",
 st.markdown(
     """
     <style>
-    .stApp { background: #f5f7f5; }
-    [data-testid="stMetric"] {
-        background: white; padding: 14px 18px; border-radius: 12px;
-        border: 1px solid #e2e9e5;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    .intro { color: #52645e; margin-top: -0.5rem; }
+    .stApp {
+        background-color: #F8FAFC;
+        color: #0F172A;
+    }
+    div[data-testid="stExpander"] {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1rem;
+    }
+    div[data-testid="stExpander"] summary {
+        font-weight: 600;
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+    }
+    [data-testid="stMetric"] {
+        background: #FFFFFF;
+        padding: 16px 20px;
+        border-radius: 12px;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    [data-testid="stMetricLabel"] {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #64748B;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    div.stDownloadButton > button[kind="primary"] {
+        background-color: #4FA8BA;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 0.6rem 1.2rem;
+    }
+    div.stDownloadButton > button[kind="primary"]:hover {
+        background-color: #3E8E9E;
+    }
+    div.stDownloadButton > button:not([kind="primary"]) {
+        border-radius: 8px;
+        border: 1px solid #CBD5E1;
+        font-weight: 500;
+    }
+    .intro {
+        color: #475569;
+        font-size: 0.95rem;
+        margin-top: -0.4rem;
+        margin-bottom: 1.5rem;
+    }
+    footer { visibility: hidden; }
     </style>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 st.title("Ispezione di cantiere / Site Inspection · LEED")
