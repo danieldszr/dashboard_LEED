@@ -878,14 +878,6 @@ def make_pdf(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
         table.setStyle(TableStyle(table_style))
         story.append(table)
 
-    story.extend(
-        [
-            para("Osservazioni generali / General Notes", "SectionHeading"),
-            para(metadata["general_notes"] or "Nessuna osservazione aggiuntiva. / No additional notes.", bilingual=not bool(metadata["general_notes"])),
-            Spacer(1, 5 * mm),
-        ]
-    )
-
     def build_nc_box(header_text: str, content_text: str) -> Table:
         display_text = (
             escape(content_text).replace("\n", "<br/>")
@@ -1343,21 +1335,6 @@ def make_docx(metadata: dict, answers: dict, active_checklists: dict) -> bytes:
                         pp.paragraph_format.space_before = Pt(2)
                         pp.paragraph_format.space_after = Pt(2)
 
-    # Osservazioni generali
-    obs_h = doc.add_paragraph()
-    obs_h.paragraph_format.space_before = Pt(10)
-    obs_h.paragraph_format.space_after = Pt(3)
-    obs_h.paragraph_format.keep_with_next = True
-    _docx_write_bilingual(obs_h, "Osservazioni generali / General Notes", font_size=11, bold_all=True)
-
-    obs_p = doc.add_paragraph()
-    obs_p.paragraph_format.space_after = Pt(8)
-    _docx_write_bilingual(
-        obs_p,
-        metadata["general_notes"] or "Nessuna osservazione aggiuntiva. / No additional notes.",
-        font_size=8.5,
-    )
-
     # Riquadri non conformità
     def add_docx_nc_box(header_text: str, content_text: str):
         box = doc.add_table(rows=2, cols=1)
@@ -1652,12 +1629,6 @@ else:
     metric3.metric("Verifiche applicabili / Applicable verifications", applicable_count)
     st.progress(answered_count / total_count if total_count else 0.0)
 
-    general_notes = st.text_area(
-        "Osservazioni generali / General Notes",
-        key="general_notes",
-        placeholder="Annotazioni conclusive, priorità o riferimenti agli allegati. / Concluding notes, priorities or references to attachments.",
-    )
-
     col_nc1, col_nc2 = st.columns(2)
     with col_nc1:
         non_compliance = st.text_area(
@@ -1690,7 +1661,6 @@ else:
         "storm_event": f"Sì / Yes: {st.session_state.get('storm_details', '')}" if st.session_state.get('storm_event') == "Sì / Yes" else "No",
         "spill_past": f"Sì / Yes: {st.session_state.get('spill_past_details', '')}" if st.session_state.get('spill_past') == "Sì / Yes" else "No",
         "spill_current": f"Sì / Yes: {st.session_state.get('spill_current_details', '')}" if st.session_state.get('spill_current') == "Sì / Yes" else "No",
-        "general_notes": general_notes.strip(),
         "non_compliance": non_compliance.strip(),
         "prev_non_compliance_res": prev_non_compliance_res.strip(),
     }
