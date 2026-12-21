@@ -1472,6 +1472,39 @@ st.markdown(
         margin-bottom: 1.5rem;
     }
     footer { visibility: hidden; }
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] {
+        gap: 12px;
+        border-bottom: none;
+        margin-bottom: 1rem;
+    }
+    div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        padding: 12px 22px;
+        color: #475569;
+        transition: all 0.2s ease;
+    }
+    div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 0;
+    }
+    div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
+        border-color: #4FA8BA;
+        background: #F0F9FA;
+        color: #0F172A;
+    }
+    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+        background: #E6F4F7;
+        border: 2px solid #4FA8BA;
+        color: #0F172A;
+        font-weight: 700;
+        box-shadow: 0 3px 8px rgba(79, 168, 186, 0.2);
+    }
+    div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+        display: none;
+    }
     </style>
     """,
     unsafe_allow_html=True,
