@@ -1524,6 +1524,21 @@ st.markdown(
     div.react-aria-SelectionIndicator {
         display: none !important;
     }
+
+    /* Rimuove la linea grigia orizzontale sotto l'intera barra delle tabs */
+    div[data-testid="stTabs"],
+    div[data-testid="stTabs"] > div,
+    div[data-testid="stTabs"] > div > div,
+    div[role="tablist"],
+    div[role="tablist"]::before,
+    div[role="tablist"]::after {
+        border-bottom: none !important;
+        box-shadow: none !important;
+    }
+
+    div[data-baseweb="tab-border"] {
+        display: none !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
