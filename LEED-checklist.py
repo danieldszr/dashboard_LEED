@@ -1696,14 +1696,14 @@ with tab_dati:
         st.write("Seleziona le checklist che vuoi compilare in questa sessione: / Select the checklists you want to complete in this session:")
         col1, col2, col3 = st.columns(3)
         with col1:
-            esc_active = st.checkbox("ESC Inspection Checklist", value=True)
+            esc_active = st.checkbox("ESC Inspection Checklist", value=False)
             esc_additional = False
             if esc_active:
                 esc_additional = st.checkbox(ADDITIONAL_SECTION_TITLE, value=False, key="esc_additional")
         with col2:
-            cdwm_active = st.checkbox("CDWM Inspection Checklist", value=True)
+            cdwm_active = st.checkbox("CDWM Inspection Checklist", value=False)
         with col3:
-            iaq_active = st.checkbox("IAQ Inspection Checklist", value=True)
+            iaq_active = st.checkbox("IAQ Inspection Checklist", value=False)
 
 active_checklists = {}
 if esc_active:
