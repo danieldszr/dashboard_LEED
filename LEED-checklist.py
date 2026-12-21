@@ -1571,112 +1571,112 @@ st.markdown(
 st.markdown('<div id="dati-generali" class="section-anchor"></div>', unsafe_allow_html=True)
 st.subheader("1. Dati generali / General Info")
 
-    with st.container(border=True):
-        # Riga 1: Commessa | Data ispezione | Ora inizio/fine
-        r1_col1, r1_col2, r1_col3 = st.columns(3)
-        with r1_col1:
-            project = st.text_input("Commessa / Project Name *", key="project")
-        with r1_col2:
-            inspection_date = st.date_input("Data ispezione / Inspection Date", value=date.today(), format="DD/MM/YYYY", key="inspection_date")
-        with r1_col3:
-            col_t1, col_t2 = st.columns(2)
-            with col_t1:
-                start_time = st.time_input("Ora inizio / Start time", value=time(8, 0), key="start_time")
-            with col_t2:
-                end_time = st.time_input("Ora fine / End time", value=time(17, 0), key="end_time")
+with st.container(border=True):
+    # Riga 1: Commessa | Data ispezione | Ora inizio/fine
+    r1_col1, r1_col2, r1_col3 = st.columns(3)
+    with r1_col1:
+        project = st.text_input("Commessa / Project Name *", key="project")
+    with r1_col2:
+        inspection_date = st.date_input("Data ispezione / Inspection Date", value=date.today(), format="DD/MM/YYYY", key="inspection_date")
+    with r1_col3:
+        col_t1, col_t2 = st.columns(2)
+        with col_t1:
+            start_time = st.time_input("Ora inizio / Start time", value=time(8, 0), key="start_time")
+        with col_t2:
+            end_time = st.time_input("Ora fine / End time", value=time(17, 0), key="end_time")
 
-        # Riga 2: Ispettore | Titolo dell'ispettore | Email ispettore
-        r2_col1, r2_col2, r2_col3 = st.columns(3)
-        with r2_col1:
-            selected_inspectors = st.multiselect(
-                "Ispettore / Inspector(s) *",
-                list(INSPECTORS_DIRECTORY.keys()),
-                placeholder="Seleziona... / Select...",
-                key="inspectors",
-                on_change=_sync_inspector_details,
-            )
-        with r2_col2:
-            inspector_titles = st.multiselect(
-                "Titolo(i) di chi effettua l'ispezione / Inspector Title(s)",
-                INSPECTOR_TITLES,
-                placeholder="Seleziona... / Select...",
-                key="inspector_titles",
-            )
-        with r2_col3:
-            inspector_email = st.text_input(
-                "Email ispettore / Inspector Email(s)",
-                key="inspector_email",
-            )
+    # Riga 2: Ispettore | Titolo dell'ispettore | Email ispettore
+    r2_col1, r2_col2, r2_col3 = st.columns(3)
+    with r2_col1:
+        selected_inspectors = st.multiselect(
+            "Ispettore / Inspector(s) *",
+            list(INSPECTORS_DIRECTORY.keys()),
+            placeholder="Seleziona... / Select...",
+            key="inspectors",
+            on_change=_sync_inspector_details,
+        )
+    with r2_col2:
+        inspector_titles = st.multiselect(
+            "Titolo(i) di chi effettua l'ispezione / Inspector Title(s)",
+            INSPECTOR_TITLES,
+            placeholder="Seleziona... / Select...",
+            key="inspector_titles",
+        )
+    with r2_col3:
+        inspector_email = st.text_input(
+            "Email ispettore / Inspector Email(s)",
+            key="inspector_email",
+        )
 
-        # Riga 3: Tipo di ispezione | Indirizzo (+ Meteo) | Fase costruttiva (multipla)
-        r3_col1, r3_col2, r3_col3 = st.columns(3)
-        with r3_col1:
-            inspection_type = st.selectbox("Tipo di ispezione / Inspection type", INSPECTION_TYPES, key="inspection_type")
-        with r3_col2:
-            address = st.text_input("Indirizzo / Address", key="address")
-            weather = "Non disponibile / Not available"
-            weather_source = ""
-            if address.strip() and isinstance(inspection_date, date):
-                try:
-                    with st.spinner("Recupero automatico del meteo... / Fetching weather automatically..."):
-                        weather_data = fetch_weather(address.strip(), inspection_date.isoformat())
-                    weather = weather_data["summary"]
-                    weather_source = weather_data["data_source"]
-                    weather_label = (
-                        "Meteo storico stimato / Estimated historical weather"
-                        if inspection_date < date.today()
-                        else "Meteo previsto / Weather forecast"
-                    )
-                    st.success(f"**{weather_label}:** {weather}")
-                    st.caption(
-                        f"Fonte / Source: Open-Meteo, {weather_source}. I dati passati sono stime "
-                        "retrospettive del modello / Past data are retrospective model estimates."
-                    )
-                except WeatherLookupError as error:
-                    st.warning(str(error))
-            else:
-                st.caption("Inserisci l'indirizzo per recuperare automaticamente il meteo della data selezionata. / Enter the address to automatically retrieve the weather for the selected date.")
-        with r3_col3:
-            selected_phases = st.multiselect(
-                "Fase costruttiva / Construction Phase",
-                CONSTRUCTION_PHASES,
-                placeholder="Seleziona... / Select...",
-                key="phase",
-            )
+    # Riga 3: Tipo di ispezione | Indirizzo (+ Meteo) | Fase costruttiva (multipla)
+    r3_col1, r3_col2, r3_col3 = st.columns(3)
+    with r3_col1:
+        inspection_type = st.selectbox("Tipo di ispezione / Inspection type", INSPECTION_TYPES, key="inspection_type")
+    with r3_col2:
+        address = st.text_input("Indirizzo / Address", key="address")
+        weather = "Non disponibile / Not available"
+        weather_source = ""
+        if address.strip() and isinstance(inspection_date, date):
+            try:
+                with st.spinner("Recupero automatico del meteo... / Fetching weather automatically..."):
+                    weather_data = fetch_weather(address.strip(), inspection_date.isoformat())
+                weather = weather_data["summary"]
+                weather_source = weather_data["data_source"]
+                weather_label = (
+                    "Meteo storico stimato / Estimated historical weather"
+                    if inspection_date < date.today()
+                    else "Meteo previsto / Weather forecast"
+                )
+                st.success(f"**{weather_label}:** {weather}")
+                st.caption(
+                    f"Fonte / Source: Open-Meteo, {weather_source}. I dati passati sono stime "
+                    "retrospettive del modello / Past data are retrospective model estimates."
+                )
+            except WeatherLookupError as error:
+                st.warning(str(error))
+        else:
+            st.caption("Inserisci l'indirizzo per recuperare automaticamente il meteo della data selezionata. / Enter the address to automatically retrieve the weather for the selected date.")
+    with r3_col3:
+        selected_phases = st.multiselect(
+            "Fase costruttiva / Construction Phase",
+            CONSTRUCTION_PHASES,
+            placeholder="Seleziona... / Select...",
+            key="phase",
+        )
 
-    with st.container(border=True):
-        st.markdown("##### Eventi meteorici e fuoriuscite / Storm events and discharges")
-        col_e1, col_e2 = st.columns([1, 2])
-        with col_e1:
-            storm_event = st.radio("Evento meteorico dall'ultima ispezione? / Storm event since last inspection?", ["No", "Sì / Yes"], key="storm_event", horizontal=True)
-        with col_e2:
-            storm_details = st.text_input("Data/ora inizio, durata (ore), mm precipitazione / Start date/time, duration (hrs), mm precipitation:", disabled=(storm_event == "No"), key="storm_details")
+with st.container(border=True):
+    st.markdown("##### Eventi meteorici e fuoriuscite / Storm events and discharges")
+    col_e1, col_e2 = st.columns([1, 2])
+    with col_e1:
+        storm_event = st.radio("Evento meteorico dall'ultima ispezione? / Storm event since last inspection?", ["No", "Sì / Yes"], key="storm_event", horizontal=True)
+    with col_e2:
+        storm_details = st.text_input("Data/ora inizio, durata (ore), mm precipitazione / Start date/time, duration (hrs), mm precipitation:", disabled=(storm_event == "No"), key="storm_details")
 
-        col_e3, col_e4 = st.columns([1, 2])
-        with col_e3:
-            spill_past = st.radio("Fuoriuscita dall'ultima ispezione? / Discharges since the last inspection?", ["No", "Sì / Yes"], key="spill_past", horizontal=True)
-        with col_e4:
-            spill_past_details = st.text_input("Descrivere la fuoriuscita passata / Describe the past discharge:", disabled=(spill_past == "No"), key="spill_past_details")
+    col_e3, col_e4 = st.columns([1, 2])
+    with col_e3:
+        spill_past = st.radio("Fuoriuscita dall'ultima ispezione? / Discharges since the last inspection?", ["No", "Sì / Yes"], key="spill_past", horizontal=True)
+    with col_e4:
+        spill_past_details = st.text_input("Descrivere la fuoriuscita passata / Describe the past discharge:", disabled=(spill_past == "No"), key="spill_past_details")
 
-        col_e5, col_e6 = st.columns([1, 2])
-        with col_e5:
-            spill_current = st.radio("Fuoriuscita al momento dell'ispezione? / Discharges at the time of inspection?", ["No", "Sì / Yes"], key="spill_current", horizontal=True)
-        with col_e6:
-            spill_current_details = st.text_input("Descrivere la fuoriuscita attuale / Describe the current discharge:", disabled=(spill_current == "No"), key="spill_current_details")
+    col_e5, col_e6 = st.columns([1, 2])
+    with col_e5:
+        spill_current = st.radio("Fuoriuscita al momento dell'ispezione? / Discharges at the time of inspection?", ["No", "Sì / Yes"], key="spill_current", horizontal=True)
+    with col_e6:
+        spill_current_details = st.text_input("Descrivere la fuoriuscita attuale / Describe the current discharge:", disabled=(spill_current == "No"), key="spill_current_details")
 
-    with st.container(border=True):
-        st.markdown("##### Tipologia di Ispezione / Type of Inspection")
-        st.write("Seleziona le checklist che vuoi compilare in questa sessione: / Select the checklists you want to complete in this session:")
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            esc_active = st.checkbox("ESC Inspection Checklist", value=False)
-            esc_additional = False
-            if esc_active:
-                esc_additional = st.checkbox(ADDITIONAL_SECTION_TITLE, value=False, key="esc_additional")
-        with col2:
-            cdwm_active = st.checkbox("CDWM Inspection Checklist", value=False)
-        with col3:
-            iaq_active = st.checkbox("IAQ Inspection Checklist", value=False)
+with st.container(border=True):
+    st.markdown("##### Tipologia di Ispezione / Type of Inspection")
+    st.write("Seleziona le checklist che vuoi compilare in questa sessione: / Select the checklists you want to complete in this session:")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        esc_active = st.checkbox("ESC Inspection Checklist", value=False)
+        esc_additional = False
+        if esc_active:
+            esc_additional = st.checkbox(ADDITIONAL_SECTION_TITLE, value=False, key="esc_additional")
+    with col2:
+        cdwm_active = st.checkbox("CDWM Inspection Checklist", value=False)
+    with col3:
+        iaq_active = st.checkbox("IAQ Inspection Checklist", value=False)
 
 active_checklists = {}
 if esc_active:
@@ -1701,205 +1701,203 @@ st.divider()
 st.markdown('<div id="checklist" class="section-anchor"></div>', unsafe_allow_html=True)
 st.subheader("2. Checklist")
 
-with tab_checklist:
-    if not active_checklists:
-        st.warning("Seleziona almeno una tipologia di ispezione nella scheda '1. Dati generali'. / Select at least one type of inspection in tab '1. Dati generali'.")
-    else:
-        metrics_placeholder = st.empty()
+if not active_checklists:
+    st.warning("Seleziona almeno una tipologia di ispezione nella scheda '1. Dati generali'. / Select at least one type of inspection in tab '1. Dati generali'.")
+else:
+    metrics_placeholder = st.empty()
 
-        for section, questions in active_checklists.items():
-            section_index = list(CHECKLIST_DATA.keys()).index(section)
-            total_count += len(questions)
-            with st.expander(section, expanded=True):
-                for question_index, question in enumerate(questions):
-                    question_number = question_index + 1
-                    key = f"q_{section_index}_{question_index}"
-                    with st.container(border=True):
-                        question_col, status_col1, status_col2 = st.columns([2, 1, 1])
-                        with question_col:
-                            st.markdown(f"**{question_number}. {question}**")
-                            note = st.text_area(
-                                "Note / evidenze / azione correttiva",
-                                key=f"{key}_note",
-                                height=68,
-                                placeholder="Aggiungi riferimenti, dettagli, responsabile e scadenza se necessario.",
-                            )
-                        with status_col1:
-                            bmp_installed = st.selectbox(
-                                "BMP installata? / Installed?",
-                                STATUSES,
-                                key=f"{key}_bmp_inst",
-                                on_change=_sync_na_maintenance,
-                                args=(key,),
-                            )
-                        with status_col2:
-                            bmp_maintenance = st.selectbox(
-                                "Manutenzione? / Maintenance?",
-                                STATUSES,
-                                key=f"{key}_bmp_maint",
-                            )
-
-                        uploaded_photos = st.file_uploader(
-                            "Foto della verifica / Verification photo",
-                            type=["jpg", "jpeg", "png", "heic", "heif"],
-                            accept_multiple_files=True,
-                            key=f"{key}_photos",
-                            help="Supporta JPG, PNG, e formati iPhone HEIC/HEIF.",
+    for section, questions in active_checklists.items():
+        section_index = list(CHECKLIST_DATA.keys()).index(section)
+        total_count += len(questions)
+        with st.expander(section, expanded=True):
+            for question_index, question in enumerate(questions):
+                question_number = question_index + 1
+                key = f"q_{section_index}_{question_index}"
+                with st.container(border=True):
+                    question_col, status_col1, status_col2 = st.columns([2, 1, 1])
+                    with question_col:
+                        st.markdown(f"**{question_number}. {question}**")
+                        note = st.text_area(
+                            "Note / evidenze / azione correttiva",
+                            key=f"{key}_note",
+                            height=68,
+                            placeholder="Aggiungi riferimenti, dettagli, responsabile e scadenza se necessario.",
                         )
-                        photos = []
-                        if uploaded_photos:
-                            p_cols = st.columns(min(len(uploaded_photos), 4))
-                            for p_idx, uploaded_photo in enumerate(uploaded_photos):
-                                photo_data = uploaded_photo.getvalue()
-                                photo_name = uploaded_photo.name
-                                if len(photo_data) > 10 * 1024 * 1024:
-                                    st.error(f"{photo_name}: supera il limite di 10 MB.")
-                                    continue
-                                if photo_name.lower().endswith(('.heic', '.heif')) and not HEIF_SUPPORTED:
-                                    st.error(f"{photo_name}: libreria 'pillow-heif' non installata.")
-                                    continue
-                                try:
-                                    photo_data = watermark_photo(photo_data, current_project, formatted_date_str, current_address)
-                                except Exception as e:
-                                    st.warning(f"Impossibile elaborare {photo_name}: {e}")
-                                    continue
-                                photos.append({"data": photo_data})
-                                with p_cols[p_idx % 4]:
-                                    st.image(photo_data, width=180)
+                    with status_col1:
+                        bmp_installed = st.selectbox(
+                            "BMP installata? / Installed?",
+                            STATUSES,
+                            key=f"{key}_bmp_inst",
+                            on_change=_sync_na_maintenance,
+                            args=(key,),
+                        )
+                    with status_col2:
+                        bmp_maintenance = st.selectbox(
+                            "Manutenzione? / Maintenance?",
+                            STATUSES,
+                            key=f"{key}_bmp_maint",
+                        )
 
-                    st.session_state[key] = {
-                        "bmp_installed": bmp_installed,
-                        "bmp_maintenance": bmp_maintenance,
-                        "note": note,
-                        "photos": photos,
-                    }
+                    uploaded_photos = st.file_uploader(
+                        "Foto della verifica / Verification photo",
+                        type=["jpg", "jpeg", "png", "heic", "heif"],
+                        accept_multiple_files=True,
+                        key=f"{key}_photos",
+                        help="Supporta JPG, PNG, e formati iPhone HEIC/HEIF.",
+                    )
+                    photos = []
+                    if uploaded_photos:
+                        p_cols = st.columns(min(len(uploaded_photos), 4))
+                        for p_idx, uploaded_photo in enumerate(uploaded_photos):
+                            photo_data = uploaded_photo.getvalue()
+                            photo_name = uploaded_photo.name
+                            if len(photo_data) > 10 * 1024 * 1024:
+                                st.error(f"{photo_name}: supera il limite di 10 MB.")
+                                continue
+                            if photo_name.lower().endswith(('.heic', '.heif')) and not HEIF_SUPPORTED:
+                                st.error(f"{photo_name}: libreria 'pillow-heif' non installata.")
+                                continue
+                            try:
+                                photo_data = watermark_photo(photo_data, current_project, formatted_date_str, current_address)
+                            except Exception as e:
+                                st.warning(f"Impossibile elaborare {photo_name}: {e}")
+                                continue
+                            photos.append({"data": photo_data})
+                            with p_cols[p_idx % 4]:
+                                st.image(photo_data, width=180)
 
-                    if bmp_installed != "Da verificare / TBD" or bmp_maintenance != "Da verificare / TBD":
-                        answered_count += 1
-                    if bmp_installed != "N/A" or bmp_maintenance != "N/A":
-                        applicable_count += 1
-                    if bmp_installed == "No" or bmp_maintenance == "Sì / Yes":
-                        no_count += 1
+                st.session_state[key] = {
+                    "bmp_installed": bmp_installed,
+                    "bmp_maintenance": bmp_maintenance,
+                    "note": note,
+                    "photos": photos,
+                }
 
-        with metrics_placeholder.container():
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Verifiche completate / Completed", f"{answered_count} / {total_count}")
-            m2.metric("Allerte / Alerts", no_count)
-            m3.metric("Verifiche applicabili / Applicable", applicable_count)
-            st.progress(answered_count / total_count if total_count else 0.0)
+                if bmp_installed != "Da verificare / TBD" or bmp_maintenance != "Da verificare / TBD":
+                    answered_count += 1
+                if bmp_installed != "N/A" or bmp_maintenance != "N/A":
+                    applicable_count += 1
+                if bmp_installed == "No" or bmp_maintenance == "Sì / Yes":
+                    no_count += 1
 
-st.divider()
-st.markdown('<div id="riepilogo-export" class="section-anchor"></div>', unsafe_allow_html=True)
-st.subheader("3. Riepilogo & Export / Summary")
-
-with tab_export:
-    if not active_checklists:
-        st.warning("Seleziona almeno una checklist prima di esportare.")
-    else:
+    with metrics_placeholder.container():
         m1, m2, m3 = st.columns(3)
         m1.metric("Verifiche completate / Completed", f"{answered_count} / {total_count}")
         m2.metric("Allerte / Alerts", no_count)
         m3.metric("Verifiche applicabili / Applicable", applicable_count)
         st.progress(answered_count / total_count if total_count else 0.0)
 
-        with st.container(border=True):
-            col_nc1, col_nc2 = st.columns(2)
-            with col_nc1:
-                non_compliance = st.text_area(
-                    "Non conformità rilevate / Non-compliance",
-                    key="non_compliance",
-                    height=130,
-                    placeholder="Elencare eventuali non conformità riscontrate durante l'ispezione.",
-                )
-            with col_nc2:
-                prev_non_compliance_res = st.text_area(
-                    "Risoluzione non conformità rilevate precedentemente / Previous non-compliance resolution",
-                    key="prev_non_compliance_res",
-                    height=130,
-                    placeholder="Descrivere le azioni correttive attuate per chiudere le non conformità precedenti.",
-                )
+st.divider()
+st.markdown('<div id="riepilogo-export" class="section-anchor"></div>', unsafe_allow_html=True)
+st.subheader("3. Riepilogo & Export / Summary")
 
-        selected_titles = st.session_state.get("inspector_titles", [])
-        metadata = {
-            "project": current_project or "—",
-            "site": st.session_state.get("site", "").strip() or "—",
-            "address": current_address or "—",
-            "phase": ", ".join(selected_phases) if selected_phases else "—",
-            "inspection_date": formatted_date_str or "—",
-            "time_range": f"{st.session_state.get('start_time', '—')} - {st.session_state.get('end_time', '—')}",
-            "inspection_type": inspection_type or "—",
-            "inspector": ", ".join(selected_inspectors) if selected_inspectors else "—",
-            "inspector_titles": ", ".join(selected_titles) if selected_titles else "—",
-            "inspector_email": st.session_state.get("inspector_email", "").strip() or "—",
-            "weather": f"{weather}\nData: {weather_source or 'N/A'}\nSource: Open-Meteo (CC BY 4.0)",
-            "storm_event": f"Sì / Yes: {st.session_state.get('storm_details', '')}" if st.session_state.get('storm_event') == "Sì / Yes" else "No",
-            "spill_past": f"Sì / Yes: {st.session_state.get('spill_past_details', '')}" if st.session_state.get('spill_past') == "Sì / Yes" else "No",
-            "spill_current": f"Sì / Yes: {st.session_state.get('spill_current_details', '')}" if st.session_state.get('spill_current') == "Sì / Yes" else "No",
-            "non_compliance": non_compliance.strip(),
-            "prev_non_compliance_res": prev_non_compliance_res.strip(),
-        }
+if not active_checklists:
+    st.warning("Seleziona almeno una checklist prima di esportare.")
+else:
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Verifiche completate / Completed", f"{answered_count} / {total_count}")
+    m2.metric("Allerte / Alerts", no_count)
+    m3.metric("Verifiche applicabili / Applicable", applicable_count)
+    st.progress(answered_count / total_count if total_count else 0.0)
 
-        answers = {
-            f"q_{list(CHECKLIST_DATA.keys()).index(section)}_{question_index}": st.session_state.get(
-                f"q_{list(CHECKLIST_DATA.keys()).index(section)}_{question_index}",
-                {"bmp_installed": "Da verificare / TBD", "bmp_maintenance": "Da verificare / TBD", "note": "", "photos": []},
+    with st.container(border=True):
+        col_nc1, col_nc2 = st.columns(2)
+        with col_nc1:
+            non_compliance = st.text_area(
+                "Non conformità rilevate / Non-compliance",
+                key="non_compliance",
+                height=130,
+                placeholder="Elencare eventuali non conformità riscontrate durante l'ispezione.",
             )
-            for section, questions in active_checklists.items()
-            for question_index, _ in enumerate(questions)
-        }
+        with col_nc2:
+            prev_non_compliance_res = st.text_area(
+                "Risoluzione non conformità rilevate precedentemente / Previous non-compliance resolution",
+                key="prev_non_compliance_res",
+                height=130,
+                placeholder="Descrivere le azioni correttive attuate per chiudere le non conformità precedenti.",
+            )
 
-        base_filename, validation_errors = _build_report_base_filename(
-            inspection_date,
-            current_project,
-            active_checklists,
+    selected_titles = st.session_state.get("inspector_titles", [])
+    metadata = {
+        "project": current_project or "—",
+        "site": st.session_state.get("site", "").strip() or "—",
+        "address": current_address or "—",
+        "phase": ", ".join(selected_phases) if selected_phases else "—",
+        "inspection_date": formatted_date_str or "—",
+        "time_range": f"{st.session_state.get('start_time', '—')} - {st.session_state.get('end_time', '—')}",
+        "inspection_type": inspection_type or "—",
+        "inspector": ", ".join(selected_inspectors) if selected_inspectors else "—",
+        "inspector_titles": ", ".join(selected_titles) if selected_titles else "—",
+        "inspector_email": st.session_state.get("inspector_email", "").strip() or "—",
+        "weather": f"{weather}\nData: {weather_source or 'N/A'}\nSource: Open-Meteo (CC BY 4.0)",
+        "storm_event": f"Sì / Yes: {st.session_state.get('storm_details', '')}" if st.session_state.get('storm_event') == "Sì / Yes" else "No",
+        "spill_past": f"Sì / Yes: {st.session_state.get('spill_past_details', '')}" if st.session_state.get('spill_past') == "Sì / Yes" else "No",
+        "spill_current": f"Sì / Yes: {st.session_state.get('spill_current_details', '')}" if st.session_state.get('spill_current') == "Sì / Yes" else "No",
+        "non_compliance": non_compliance.strip(),
+        "prev_non_compliance_res": prev_non_compliance_res.strip(),
+    }
+
+    answers = {
+        f"q_{list(CHECKLIST_DATA.keys()).index(section)}_{question_index}": st.session_state.get(
+            f"q_{list(CHECKLIST_DATA.keys()).index(section)}_{question_index}",
+            {"bmp_installed": "Da verificare / TBD", "bmp_maintenance": "Da verificare / TBD", "note": "", "photos": []},
         )
+        for section, questions in active_checklists.items()
+        for question_index, _ in enumerate(questions)
+    }
 
-        if validation_errors:
-            st.warning(
-                "Impossibile generare o scaricare i report perché "
-                + ", ".join(validation_errors)
-                + "."
+    base_filename, validation_errors = _build_report_base_filename(
+        inspection_date,
+        current_project,
+        active_checklists,
+    )
+
+    if validation_errors:
+        st.warning(
+            "Impossibile generare o scaricare i report perché "
+            + ", ".join(validation_errors)
+            + "."
+        )
+        dl_col1, dl_col2, dl_col3 = st.columns(3)
+        with dl_col1:
+            st.button("Scarica checklist in PDF", disabled=True, type="primary", use_container_width=True)
+        with dl_col2:
+            st.button("Scarica checklist in Word (.docx)", disabled=True, use_container_width=True)
+        with dl_col3:
+            st.button("Scarica PDF + Word (.zip)", disabled=True, use_container_width=True)
+    else:
+        pdf_bytes = make_pdf(metadata, answers, active_checklists)
+        docx_bytes = make_docx(metadata, answers, active_checklists)
+
+        zip_buffer = BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(f"{base_filename}.pdf", pdf_bytes)
+            archive.writestr(f"{base_filename}.docx", docx_bytes)
+        zip_bytes = zip_buffer.getvalue()
+
+        dl_col1, dl_col2, dl_col3 = st.columns(3)
+        with dl_col1:
+            st.download_button(
+                "Scarica checklist in PDF",
+                data=pdf_bytes,
+                file_name=f"{base_filename}.pdf",
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True,
             )
-            dl_col1, dl_col2, dl_col3 = st.columns(3)
-            with dl_col1:
-                st.button("Scarica checklist in PDF", disabled=True, type="primary", use_container_width=True)
-            with dl_col2:
-                st.button("Scarica checklist in Word (.docx)", disabled=True, use_container_width=True)
-            with dl_col3:
-                st.button("Scarica PDF + Word (.zip)", disabled=True, use_container_width=True)
-        else:
-            pdf_bytes = make_pdf(metadata, answers, active_checklists)
-            docx_bytes = make_docx(metadata, answers, active_checklists)
-
-            zip_buffer = BytesIO()
-            with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                archive.writestr(f"{base_filename}.pdf", pdf_bytes)
-                archive.writestr(f"{base_filename}.docx", docx_bytes)
-            zip_bytes = zip_buffer.getvalue()
-
-            dl_col1, dl_col2, dl_col3 = st.columns(3)
-            with dl_col1:
-                st.download_button(
-                    "Scarica checklist in PDF",
-                    data=pdf_bytes,
-                    file_name=f"{base_filename}.pdf",
-                    mime="application/pdf",
-                    type="primary",
-                    use_container_width=True,
-                )
-            with dl_col2:
-                st.download_button(
-                    "Scarica checklist in Word (.docx)",
-                    data=docx_bytes,
-                    file_name=f"{base_filename}.docx",
-                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    use_container_width=True,
-                )
-            with dl_col3:
-                st.download_button(
-                    "Scarica PDF + Word (.zip)",
-                    data=zip_bytes,
-                    file_name=f"{base_filename}.zip",
-                    mime="application/zip",
-                    use_container_width=True,
-                )
+        with dl_col2:
+            st.download_button(
+                "Scarica checklist in Word (.docx)",
+                data=docx_bytes,
+                file_name=f"{base_filename}.docx",
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                use_container_width=True,
+            )
+        with dl_col3:
+            st.download_button(
+                "Scarica PDF + Word (.zip)",
+                data=zip_bytes,
+                file_name=f"{base_filename}.zip",
+                mime="application/zip",
+                use_container_width=True,
+            )
