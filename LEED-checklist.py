@@ -1416,6 +1416,10 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+    html {
+        scroll-behavior: smooth;
+    }
+
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
@@ -1472,92 +1476,54 @@ st.markdown(
         margin-bottom: 1.5rem;
     }
     footer { visibility: hidden; }
-    /* --- STILE PERSONALIZZATO PER LE TABS (React Aria) --- */
-    div[role="tablist"] {
-        gap: 12px !important;
-        border-bottom: none !important;
-        margin-bottom: 1.2rem !important;
+    .sticky-nav {
+        background: #FFFFFF;
+        position: sticky;
+        top: 0;
+        z-index: 999;
+        padding: 10px 0;
+        margin-bottom: 16px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        border-bottom: 1px solid #E2E8F0;
     }
-
-    div[data-testid="stTab"][role="tab"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #CBD5E1 !important;
-        border-radius: 10px !important;
-        padding: 12px 24px !important;
-        height: auto !important;
-        color: #475569 !important;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-        transition: all 0.2s ease !important;
-        cursor: pointer !important;
+    .nav-tab {
+        text-decoration: none;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        padding: 10px 18px;
+        color: #0F172A;
+        font-weight: 600;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        flex: 1 0 auto;
+        text-align: center;
+        transition: all 0.2s ease;
     }
-
-    div[data-testid="stTab"][role="tab"] p {
-        font-size: 1.05rem !important;
-        font-weight: 600 !important;
-        margin: 0 !important;
-        color: inherit !important;
+    .nav-tab:hover {
+        border-color: #4FA8BA;
+        background: #F0F9FA;
     }
-
-    /* Hover */
-    div[data-testid="stTab"][role="tab"]:hover {
-        border-color: #4FA8BA !important;
-        background-color: #F0F9FA !important;
-        color: #0F172A !important;
+    .section-anchor {
+        scroll-margin-top: 90px;
     }
-
-    /* Tab SELEZIONATA (riquadro chiaro ed evidente) */
-    div[data-testid="stTab"][role="tab"][aria-selected="true"],
-    div[data-testid="stTab"][role="tab"][data-selected="true"] {
-        background-color: #E6F4F7 !important;
-        border: 2px solid #4FA8BA !important;
-        color: #0F172A !important;
-        box-shadow: 0 3px 8px rgba(79, 168, 186, 0.22) !important;
-    }
-
-    div[data-testid="stTab"][role="tab"][aria-selected="true"] p,
-    div[data-testid="stTab"][role="tab"][data-selected="true"] p {
-        font-weight: 700 !important;
-        color: #0F172A !important;
-    }
-
-    /* Nasconde la linea sottile predefinita di React Aria */
-    div.react-aria-SelectionIndicator {
-        display: none !important;
-    }
-
-    /* Rimuove la linea grigia orizzontale sotto l'intera barra delle tabs */
-    div[data-testid="stTabs"],
-    div[data-testid="stTabs"] > div,
-    div[data-testid="stTabs"] > div > div,
-    div[role="tablist"],
-    div[role="tablist"]::before,
-    div[role="tablist"]::after {
-        border-bottom: none !important;
-        box-shadow: none !important;
-    }
-
-    div[data-baseweb="tab-border"] {
-        display: none !important;
-    }
-
-    div[data-testid="stTabs"] [data-baseweb="tab-border"] {
-        display: none !important;
-    }
-
-    div[data-testid="stTabs"] [role="tabpanel"],
-    div[data-testid="stTabs"] [data-testid="stTabContent"],
-    div[data-testid="stTabs"] [data-testid="stTabPanel"] {
-        border-top: none !important;
-        box-shadow: none !important;
-    }
-
-    div[data-testid="stTabs"] [role="tablist"]::before,
-    div[data-testid="stTabs"] [role="tablist"]::after {
-        content: none !important;
-        display: none !important;
-        background: none !important;
-        border: none !important;
-        box-shadow: none !important;
+    @media (max-width: 768px) {
+        .nav-tab {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+        div.stDownloadButton > button,
+        div.stButton > button {
+            width: 100%;
+            min-height: 48px;
+        }
+        .block-container {
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+        }
     }
     </style>
     """,
@@ -1590,14 +1556,21 @@ with head_col2:
         unsafe_allow_html=True,
     )
 
-# --- PESTAÑAS PRINCIPALES ---
-tab_dati, tab_checklist, tab_export = st.tabs([
-    "1. Dati generali / General Info",
-    "2. Checklist",
-    "3. Riepilogo & Export / Summary",
-])
+# --- NAVIGAZIONE PRINCIPALE ---
+st.markdown(
+    """
+    <nav class="sticky-nav">
+        <a class="nav-tab" href="#dati-generali">1. Dati generali</a>
+        <a class="nav-tab" href="#checklist">2. Checklist</a>
+        <a class="nav-tab" href="#riepilogo-export">3. Riepilogo &amp; Export</a>
+    </nav>
+    """,
+    unsafe_allow_html=True,
+)
 
-with tab_dati:
+st.markdown('<div id="dati-generali" class="section-anchor"></div>', unsafe_allow_html=True)
+st.subheader("1. Dati generali / General Info")
+
     with st.container(border=True):
         # Riga 1: Commessa | Data ispezione | Ora inizio/fine
         r1_col1, r1_col2, r1_col3 = st.columns(3)
@@ -1724,6 +1697,10 @@ no_count = 0
 applicable_count = 0
 total_count = 0
 
+st.divider()
+st.markdown('<div id="checklist" class="section-anchor"></div>', unsafe_allow_html=True)
+st.subheader("2. Checklist")
+
 with tab_checklist:
     if not active_checklists:
         st.warning("Seleziona almeno una tipologia di ispezione nella scheda '1. Dati generali'. / Select at least one type of inspection in tab '1. Dati generali'.")
@@ -1811,6 +1788,10 @@ with tab_checklist:
             m3.metric("Verifiche applicabili / Applicable", applicable_count)
             st.progress(answered_count / total_count if total_count else 0.0)
 
+st.divider()
+st.markdown('<div id="riepilogo-export" class="section-anchor"></div>', unsafe_allow_html=True)
+st.subheader("3. Riepilogo & Export / Summary")
+
 with tab_export:
     if not active_checklists:
         st.warning("Seleziona almeno una checklist prima di esportare.")
@@ -1881,11 +1862,11 @@ with tab_export:
             )
             dl_col1, dl_col2, dl_col3 = st.columns(3)
             with dl_col1:
-                st.button("Scarica checklist in PDF", disabled=True, type="primary")
+                st.button("Scarica checklist in PDF", disabled=True, type="primary", use_container_width=True)
             with dl_col2:
-                st.button("Scarica checklist in Word (.docx)", disabled=True)
+                st.button("Scarica checklist in Word (.docx)", disabled=True, use_container_width=True)
             with dl_col3:
-                st.button("Scarica PDF + Word (.zip)", disabled=True)
+                st.button("Scarica PDF + Word (.zip)", disabled=True, use_container_width=True)
         else:
             pdf_bytes = make_pdf(metadata, answers, active_checklists)
             docx_bytes = make_docx(metadata, answers, active_checklists)
@@ -1904,6 +1885,7 @@ with tab_export:
                     file_name=f"{base_filename}.pdf",
                     mime="application/pdf",
                     type="primary",
+                    use_container_width=True,
                 )
             with dl_col2:
                 st.download_button(
@@ -1911,6 +1893,7 @@ with tab_export:
                     data=docx_bytes,
                     file_name=f"{base_filename}.docx",
                     mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    use_container_width=True,
                 )
             with dl_col3:
                 st.download_button(
@@ -1918,4 +1901,5 @@ with tab_export:
                     data=zip_bytes,
                     file_name=f"{base_filename}.zip",
                     mime="application/zip",
+                    use_container_width=True,
                 )
