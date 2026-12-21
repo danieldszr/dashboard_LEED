@@ -1420,7 +1420,7 @@ st.markdown(
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     .stApp {
-        background-color: #F8FAFC;
+        background-color: #FFFFFF;
         color: #0F172A;
     }
     div[data-testid="stExpander"] {
