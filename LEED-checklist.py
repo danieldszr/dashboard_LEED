@@ -480,7 +480,71 @@ def watermark_photo(photo_bytes: bytes, project_name: str, insp_date: str, place
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def fetch_weather(address: str, inspection_day: str) -> dict:
+def geocodificar_direccion(direccion: str) -> dict:
+    geocoding_url = "https://nominatim.openstreetmap.org/search"
+    headers = {"User-Agent": "LEED-Site-Inspection-App/1.0"}
+
+    def search_location(query: str):
+        response = requests.get(
+            geocoding_url,
+            params={
+                "q": query,
+                "format": "json",
+                "addressdetails": 1,
+                "limit": 1,
+            },
+            headers=headers,
+            timeout=8,
+        )
+        response.raise_for_status()
+        results = response.json()
+        if not isinstance(results, list):
+            raise ValueError("Unexpected response from Nominatim.")
+        if not results:
+            return None
+
+        result = results[0]
+        if not isinstance(result, dict):
+            raise ValueError("Unexpected result from Nominatim.")
+        address_details = result.get("address") or {}
+        if not isinstance(address_details, dict):
+            address_details = {}
+        city = next(
+            (
+                address_details.get(key)
+                for key in ("city", "town", "village", "municipality", "county")
+                if address_details.get(key)
+            ),
+            "",
+        )
+        return {
+            "lat": float(result["lat"]),
+            "lon": float(result["lon"]),
+            "city": city,
+            "display_name": result["display_name"],
+        }
+
+    try:
+        location = search_location(direccion)
+        if location is None and "," in direccion:
+            fallback_query = direccion.rsplit(",", 1)[-1].strip()
+            if fallback_query:
+                location = search_location(fallback_query)
+        if location is None:
+            raise WeatherLookupError(
+                "Indirizzo non trovato. Prova a inserire una città o un indirizzo più preciso. / Address not found. Try a city or a more precise address."
+            )
+        return location
+    except WeatherLookupError:
+        raise
+    except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as error:
+        raise WeatherLookupError(
+            "Non è stato possibile geocodificare l'indirizzo. Controlla la connessione e riprova. / The address could not be geocoded. Check your connection and try again."
+        ) from error
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_weather(latitude: float, longitude: float, location_name: str, inspection_day: str) -> dict:
     selected_date = date.fromisoformat(inspection_day)
     today = date.today()
     if selected_date > today + timedelta(days=15):
@@ -510,24 +574,11 @@ def fetch_weather(address: str, inspection_day: str) -> dict:
         data_source = "previsioni meteo / weather forecast"
 
     try:
-        geocoding_response = requests.get(
-            "https://geocoding-api.open-meteo.com/v1/search",
-            params={"name": address, "count": 1, "language": "it", "format": "json"},
-            timeout=10,
-        )
-        geocoding_response.raise_for_status()
-        locations = geocoding_response.json().get("results", [])
-        if not locations:
-            raise WeatherLookupError(
-                "Località non trovata. Prova a inserire città e provincia. / Location not found. Try entering city and province."
-            )
-
-        location = locations[0]
         weather_response = requests.get(
             weather_endpoint,
             params={
-                "latitude": location["latitude"],
-                "longitude": location["longitude"],
+                "latitude": latitude,
+                "longitude": longitude,
                 **weather_dates,
                 "daily": (
                     "weather_code,temperature_2m_max,temperature_2m_min,"
@@ -559,9 +610,6 @@ def fetch_weather(address: str, inspection_day: str) -> dict:
 
     code = daily_value("weather_code")
     description = WEATHER_CODES.get(code, f"Condizioni variabili / Variable conditions (code {code})")
-    location_name = ", ".join(
-        part for part in (location.get("name"), location.get("admin1"), location.get("country")) if part
-    )
     max_temp = daily_value("temperature_2m_max")
     min_temp = daily_value("temperature_2m_min")
     precipitation = daily_value("precipitation_sum")
@@ -1616,10 +1664,31 @@ with st.container(border=True):
         address = st.text_input("Indirizzo / Address", key="address")
         weather = "Non disponibile / Not available"
         weather_source = ""
-        if address.strip() and isinstance(inspection_date, date):
+        geocoded_location = None
+        if address.strip():
+            try:
+                geocoded_location = geocodificar_direccion(address.strip())
+                city = geocoded_location["city"] or geocoded_location["display_name"]
+                maps_url = (
+                    "https://www.google.com/maps/search/?api=1"
+                    f"&query={geocoded_location['lat']},{geocoded_location['lon']}"
+                )
+                st.caption(
+                    f"Ubicación detectada: {city} — "
+                    f"[Abrir en Google Maps]({maps_url})"
+                )
+            except WeatherLookupError as error:
+                st.warning(str(error))
+
+        if geocoded_location and isinstance(inspection_date, date):
             try:
                 with st.spinner("Recupero automatico del meteo... / Fetching weather automatically..."):
-                    weather_data = fetch_weather(address.strip(), inspection_date.isoformat())
+                    weather_data = fetch_weather(
+                        geocoded_location["lat"],
+                        geocoded_location["lon"],
+                        geocoded_location["city"] or geocoded_location["display_name"],
+                        inspection_date.isoformat(),
+                    )
                 weather = weather_data["summary"]
                 weather_source = weather_data["data_source"]
                 weather_label = (
@@ -1634,7 +1703,7 @@ with st.container(border=True):
                 )
             except WeatherLookupError as error:
                 st.warning(str(error))
-        else:
+        elif not address.strip():
             st.caption("Inserisci l'indirizzo per recuperare automaticamente il meteo della data selezionata. / Enter the address to automatically retrieve the weather for the selected date.")
     with r3_col3:
         selected_phases = st.multiselect(
