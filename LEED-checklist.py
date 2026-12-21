@@ -1539,6 +1539,26 @@ st.markdown(
     div[data-baseweb="tab-border"] {
         display: none !important;
     }
+
+    div[data-testid="stTabs"] [data-baseweb="tab-border"] {
+        display: none !important;
+    }
+
+    div[data-testid="stTabs"] [role="tabpanel"],
+    div[data-testid="stTabs"] [data-testid="stTabContent"],
+    div[data-testid="stTabs"] [data-testid="stTabPanel"] {
+        border-top: none !important;
+        box-shadow: none !important;
+    }
+
+    div[data-testid="stTabs"] [role="tablist"]::before,
+    div[data-testid="stTabs"] [role="tablist"]::after {
+        content: none !important;
+        display: none !important;
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
