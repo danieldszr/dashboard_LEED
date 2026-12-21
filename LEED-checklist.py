@@ -1472,38 +1472,57 @@ st.markdown(
         margin-bottom: 1.5rem;
     }
     footer { visibility: hidden; }
-    div[data-testid="stTabs"] [data-baseweb="tab-list"] {
-        gap: 12px;
-        border-bottom: none;
-        margin-bottom: 1rem;
+    .stTabs [data-baseweb="tab-list"],
+    div[role="tablist"] {
+        gap: 12px !important;
+        border-bottom: none !important;
+        margin-bottom: 1.2rem !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"] {
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 10px;
-        padding: 12px 22px;
-        color: #475569;
-        transition: all 0.2s ease;
+
+    .stTabs [data-baseweb="tab"],
+    button[role="tab"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 10px !important;
+        padding: 12px 24px !important;
+        height: auto !important;
+        color: #475569 !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        transition: all 0.2s ease !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"] p {
-        font-size: 1.05rem;
-        font-weight: 600;
-        margin: 0;
+
+    .stTabs [data-baseweb="tab"] p,
+    button[role="tab"] p {
+        font-size: 1.05rem !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+        color: inherit !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
-        border-color: #4FA8BA;
-        background: #F0F9FA;
-        color: #0F172A;
+
+    .stTabs [data-baseweb="tab"]:hover,
+    button[role="tab"]:hover {
+        border-color: #4FA8BA !important;
+        background-color: #F0F9FA !important;
+        color: #0F172A !important;
     }
-    div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
-        background: #E6F4F7;
-        border: 2px solid #4FA8BA;
-        color: #0F172A;
-        font-weight: 700;
-        box-shadow: 0 3px 8px rgba(79, 168, 186, 0.2);
+
+    .stTabs [data-baseweb="tab"][aria-selected="true"],
+    button[role="tab"][aria-selected="true"] {
+        background-color: #E6F4F7 !important;
+        border: 2px solid #4FA8BA !important;
+        color: #0F172A !important;
+        box-shadow: 0 3px 8px rgba(79, 168, 186, 0.22) !important;
     }
-    div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
-        display: none;
+
+    .stTabs [data-baseweb="tab"][aria-selected="true"] p,
+    button[role="tab"][aria-selected="true"] p {
+        font-weight: 700 !important;
+        color: #0F172A !important;
+    }
+
+    .stTabs [data-baseweb="tab-highlight"],
+    div[data-baseweb="tab-border"] {
+        display: none !important;
     }
     </style>
     """,
