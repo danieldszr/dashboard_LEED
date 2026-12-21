@@ -1472,15 +1472,14 @@ st.markdown(
         margin-bottom: 1.5rem;
     }
     footer { visibility: hidden; }
-    .stTabs [data-baseweb="tab-list"],
+    /* --- STILE PERSONALIZZATO PER LE TABS (React Aria) --- */
     div[role="tablist"] {
         gap: 12px !important;
         border-bottom: none !important;
         margin-bottom: 1.2rem !important;
     }
 
-    .stTabs [data-baseweb="tab"],
-    button[role="tab"] {
+    div[data-testid="stTab"][role="tab"] {
         background-color: #FFFFFF !important;
         border: 1px solid #CBD5E1 !important;
         border-radius: 10px !important;
@@ -1489,39 +1488,40 @@ st.markdown(
         color: #475569 !important;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
         transition: all 0.2s ease !important;
+        cursor: pointer !important;
     }
 
-    .stTabs [data-baseweb="tab"] p,
-    button[role="tab"] p {
+    div[data-testid="stTab"][role="tab"] p {
         font-size: 1.05rem !important;
         font-weight: 600 !important;
         margin: 0 !important;
         color: inherit !important;
     }
 
-    .stTabs [data-baseweb="tab"]:hover,
-    button[role="tab"]:hover {
+    /* Hover */
+    div[data-testid="stTab"][role="tab"]:hover {
         border-color: #4FA8BA !important;
         background-color: #F0F9FA !important;
         color: #0F172A !important;
     }
 
-    .stTabs [data-baseweb="tab"][aria-selected="true"],
-    button[role="tab"][aria-selected="true"] {
+    /* Tab SELEZIONATA (riquadro chiaro ed evidente) */
+    div[data-testid="stTab"][role="tab"][aria-selected="true"],
+    div[data-testid="stTab"][role="tab"][data-selected="true"] {
         background-color: #E6F4F7 !important;
         border: 2px solid #4FA8BA !important;
         color: #0F172A !important;
         box-shadow: 0 3px 8px rgba(79, 168, 186, 0.22) !important;
     }
 
-    .stTabs [data-baseweb="tab"][aria-selected="true"] p,
-    button[role="tab"][aria-selected="true"] p {
+    div[data-testid="stTab"][role="tab"][aria-selected="true"] p,
+    div[data-testid="stTab"][role="tab"][data-selected="true"] p {
         font-weight: 700 !important;
         color: #0F172A !important;
     }
 
-    .stTabs [data-baseweb="tab-highlight"],
-    div[data-baseweb="tab-border"] {
+    /* Nasconde la linea sottile predefinita di React Aria */
+    div.react-aria-SelectionIndicator {
         display: none !important;
     }
     </style>
